@@ -1,0 +1,32 @@
+{
+  "nivel_significancia": 0.05,
+  "formas": [
+    {
+      "forma_limiar": "rigido",
+      "n_series": 24,
+      "n_metodos": 19,
+      "estatistica_friedman": 157.3055329836743,
+      "p_valor_friedman": 2.8031043628535963e-24,
+      "significativo": true,
+      "nemenyi_executado": true
+    },
+    {
+      "forma_limiar": "adaptativo",
+      "n_series": 24,
+      "n_metodos": 19,
+      "estatistica_friedman": 200.94807713417978,
+      "p_valor_friedman": 6.474809010952766e-33,
+      "significativo": true,
+      "nemenyi_executado": true
+    },
+    {
+      "forma_limiar": "fuzzy",
+      "n_series": 24,
+      "n_metodos": 19,
+      "estatistica_friedman": 127.4819343266098,
+      "p_valor_friedman": 1.6019490330646783e-18,
+      "significativo": true,
+      "nemenyi_executado": true
+    }
+  ]
+}

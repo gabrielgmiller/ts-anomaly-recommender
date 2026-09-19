@@ -69,14 +69,17 @@ reais do NAB.
   Score nas **3 formas de limiarização** — "rígido" embutido, "adaptativo" e
   "fuzzy". `nab_scores.csv` tem 1368 linhas (3 × 19 × 24). Ver seção
   "Etapa 1" abaixo.
-- **Ainda falta**: comparação estatística entre os 19 métodos
-  (Friedman/Nemenyi — Fase C), selecionar os finalistas e treinar o
-  meta-aprendiz ("out/26").
+- **Comparação estatística Friedman + post-hoc Nemenyi executada**
+  (`comparar_metodos.py` → `results/etapa1/comparacao_estatistica/`) — Fase
+  C concluída. Ver seção "Comparação estatística (Fase C)" abaixo.
+- **Ainda falta**: selecionar os finalistas e treinar o meta-aprendiz
+  ("out/26").
 - Dependências: **`statsmodels`** (ARIMA e `feature_extraction.py`) e
   **`scikit-learn`** (já usado nos demais métodos; `MLPRegressor` do
   autoencoder não adiciona pacote novo), ambas já em `requirements.txt`.
   `nab_score.py`, `thresholding.py` e `particao_ajuste.py` não adicionam
-  dependência nova.
+  dependência nova. `comparar_metodos.py` adiciona **`scikit-posthocs`**
+  (post-hoc Nemenyi).
 
 ## Estrutura do código
 
@@ -105,7 +108,7 @@ notebooks/
 
 tests/                       # suíte pytest (data_loader, anomaly_methods, evaluation, integration,
                               # dataset_preparation, feature_extraction, nab_score, thresholding, etapa1,
-                              # consistencia_limiarizacao, pontuar_limiarizacao)
+                              # consistencia_limiarizacao, pontuar_limiarizacao, comparacao_estatistica)
 main.py                      # roda o experimento didático (série sintética)
 run_real_experiment.py       # roda UMA série real do NAB (via src/detection_pipeline.py) + métricas F1
                               # ponto a ponto; para a métrica alvo (NAB Score) em escala, ver run_etapa1.py
@@ -114,6 +117,7 @@ prepare_nab_dataset.py       # carrega/padroniza as 24 séries selecionadas (dat
 build_features_table.py      # roda feature_extraction.py sobre as 24 séries -> meta_features.csv
 run_etapa1.py                # Etapa 1: os 19 métodos × as 24 séries, pontuados por NAB Score (formas rígido + adaptativo) -> results/etapa1/
 pontuar_limiarizacao.py      # Fase B.2: pontua a forma "fuzzy" a partir de results/etapa1/deteccoes/ (sem re-rodar detector); anexa a nab_scores.csv
+comparar_metodos.py          # Fase C: Friedman + post-hoc Nemenyi entre os 19 métodos, por forma de limiarização -> results/etapa1/comparacao_estatistica/
 ```
 
 ## Como preparar e executar
@@ -277,6 +281,51 @@ negativa. Sob a forma **rígida**, os dois métodos de corte teórico fixo
 percentil achata essa vantagem e o `iqr` passa a dominar (13/24 séries). O
 ranking *relativo por série* — o que as Fases C/D usam — continua válido em
 qualquer forma.
+
+## Comparação estatística (Fase C)
+
+`comparar_metodos.py` roda, **separadamente para cada uma das 3 formas de
+limiarização** (rígido, adaptativo, fuzzy), a comparação estatística entre
+os 19 métodos prometida no protocolo do relatório (`capitulos/04-metodologia.tex`
+§4.7.1 — arquivo fora deste repositório, vive na monografia):
+
+1. Pivota `results/etapa1/nab_scores.csv` numa matriz série (24 linhas) ×
+   método (19 colunas) de `score_normalizado`; aborta com erro claro se
+   houver linha com `erro` preenchido ou valor faltante (não deveria haver,
+   a Etapa 1 não teve falhas).
+2. Teste de **Friedman** (`scipy.stats.friedmanchisquare`) sobre essa
+   matriz, tratando cada série como um bloco.
+3. Se `p < 0.05`, post-hoc de **Nemenyi**
+   (`scikit_posthocs.posthoc_nemenyi_friedman`) — matriz de p-values
+   pareados entre os 19 métodos.
+4. Rank médio por método (base do diagrama de diferença crítica, Demšar
+   2006).
+
+```bash
+python comparar_metodos.py
+# opções: --nab-scores results/etapa1/nab_scores.csv  --saida results/etapa1/comparacao_estatistica
+```
+
+Saída em `results/etapa1/comparacao_estatistica/`:
+
+- `friedman_resumo.json` — estatística, p-valor e significância por forma
+  de limiarização.
+- `tabelas/ranks_medios_<forma>.csv` — método × rank médio, ordenado do
+  melhor pro pior.
+- `tabelas/nemenyi_<forma>.csv` — matriz 19×19 de p-values pareados
+  (só gerada se o Friedman for significativo).
+- `figuras/diagrama_diferenca_critica_<forma>.png` — rank médio por método
+  com barras ligando os grupos estatisticamente indistinguíveis (p ≥ 0.05).
+
+**Resultado obtido** (rodada sobre as 24 séries): Friedman significativo
+nas 3 formas (`rigido`: χ²=157.3, p≈2.8e-24; `adaptativo`: χ²=200.9,
+p≈6.5e-33; `fuzzy`: χ²=127.5, p≈1.6e-18) — os 19 métodos não têm
+desempenho equivalente. O rank médio confirma a leitura já registrada na
+seção "Etapa 1": `grubbs`/`zscore` no topo sob a forma rígida, `iqr` no
+topo sob a forma fuzzy.
+
+Depende de **`scikit-posthocs`** (novo em `requirements.txt`; traz
+`seaborn` como dependência transitiva, usado internamente pela biblioteca).
 
 ## NAB Score (métrica alvo do meta-rótulo)
 
