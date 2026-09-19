@@ -1,0 +1,155 @@
+"""Extração de características estatísticas de séries temporais.
+
+Implementa as características descritas na Metodologia do relatório
+TCC-I (`relatorio_anexoII.tex`, seção "Desenho do recomendador") e no
+capítulo de Metodologia do TCC-II (`04-metodologia.tex`, seção "Extração de
+características (planejada)"): força de tendência e de sazonalidade via
+decomposição STL, autocorrelação de defasagem 1 (ACF1), nível de ruído e
+estacionariedade pelo teste ADF. Essas características compõem o vetor de
+entrada (X) do meta-aprendiz — este módulo não depende da execução dos 18
+detectores (o rótulo/alvo y), podendo ser produzido em paralelo.
+
+Fórmulas de força de tendência/sazonalidade seguem Hyndman & Athanasopoulos
+(2021, `tsfeatures`): dada a decomposição série = tendência + sazonal +
+resíduo,
+    F_T = max(0, 1 - Var(resíduo) / Var(tendência + resíduo))
+    F_S = max(0, 1 - Var(resíduo) / Var(sazonal + resíduo))
+ambas em [0, 1]; valores próximos de 1 indicam componente forte.
+"""
+
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+from statsmodels.tsa.seasonal import STL
+from statsmodels.tsa.stattools import acf, adfuller
+
+PERIODO_MINIMO = 2
+CICLOS_MINIMOS_PARA_STL = 2  # STL exige pelo menos ~2 períodos completos
+
+
+@dataclass
+class CaracteristicasSerie:
+    n_observacoes: int
+    periodo_sazonal_inferido: int | None
+    forca_tendencia: float
+    forca_sazonalidade: float
+    ruido_desvio_padrao: float
+    acf1: float
+    adf_estatistica: float
+    adf_pvalor: float
+    estacionaria: bool
+    taxa_anomalia_rotulada: float
+    aviso: str | None = None
+
+    def as_dict(self) -> dict:
+        return {
+            "n_observacoes": self.n_observacoes,
+            "periodo_sazonal_inferido": self.periodo_sazonal_inferido,
+            "forca_tendencia": self.forca_tendencia,
+            "forca_sazonalidade": self.forca_sazonalidade,
+            "ruido_desvio_padrao": self.ruido_desvio_padrao,
+            "acf1": self.acf1,
+            "adf_estatistica": self.adf_estatistica,
+            "adf_pvalor": self.adf_pvalor,
+            "estacionaria": self.estacionaria,
+            "taxa_anomalia_rotulada": self.taxa_anomalia_rotulada,
+            "aviso": self.aviso,
+        }
+
+
+def inferir_periodo_sazonal(timestamps: pd.Series) -> int | None:
+    """Infere o período sazonal (em nº de observações) a partir do
+    intervalo de amostragem mediano, assumindo sazonalidade diária —
+    hipótese razoável para métricas de infraestrutura/sensores do NAB
+    (a maioria das séries reais do benchmark tem padrão diário) e
+    documentada como tal; séries sem padrão diário terão F_S baixo, o que é
+    o comportamento esperado, não um erro.
+    """
+    intervalos = pd.to_datetime(timestamps).diff().dropna()
+    if intervalos.empty:
+        return None
+    intervalo_mediano = intervalos.median()
+    segundos = intervalo_mediano.total_seconds()
+    if segundos <= 0:
+        return None
+    periodo = round(86400 / segundos)
+    return periodo if periodo >= PERIODO_MINIMO else None
+
+
+def _forca_componente(residuo: np.ndarray, componente: np.ndarray) -> float:
+    var_residuo = np.var(residuo)
+    var_total = np.var(componente + residuo)
+    if var_total <= 1e-12:
+        return 0.0
+    return float(max(0.0, 1.0 - var_residuo / var_total))
+
+
+def extrair_caracteristicas(
+    dataframe: pd.DataFrame,
+    value_column: str = "value",
+    timestamp_column: str = "timestamp",
+    label_column: str = "anomalia_real",
+) -> CaracteristicasSerie:
+    """Extrai o vetor de características de uma série já padronizada
+    (saída de `prepare_nab_dataset.py`: colunas timestamp/value/anomalia_real).
+    """
+    for coluna in (value_column, timestamp_column):
+        if coluna not in dataframe.columns:
+            raise ValueError(f"Coluna ausente para extração de características: {coluna}")
+
+    valores = dataframe[value_column].to_numpy(dtype=float)
+    n = len(valores)
+    if n < 4:
+        raise ValueError("A série precisa de ao menos 4 observações para extrair características.")
+
+    aviso = None
+    periodo = inferir_periodo_sazonal(dataframe[timestamp_column])
+
+    forca_tendencia = float("nan")
+    forca_sazonalidade = float("nan")
+    ruido = float(np.std(valores))
+
+    if periodo is not None and n >= periodo * CICLOS_MINIMOS_PARA_STL:
+        try:
+            resultado_stl = STL(valores, period=periodo, robust=True).fit()
+            forca_tendencia = _forca_componente(resultado_stl.resid, resultado_stl.trend)
+            forca_sazonalidade = _forca_componente(resultado_stl.resid, resultado_stl.seasonal)
+            ruido = float(np.std(resultado_stl.resid))
+        except Exception as erro:  # decomposição pode falhar em séries degeneradas
+            aviso = f"STL falhou ({erro.__class__.__name__}); forças de tendência/sazonalidade não disponíveis."
+    else:
+        aviso = (
+            f"Série curta demais para {CICLOS_MINIMOS_PARA_STL} ciclos completos "
+            f"do período inferido ({periodo}); STL não aplicada."
+        )
+
+    valores_acf = acf(valores, nlags=1, fft=True)
+    acf1 = float(valores_acf[1])
+
+    adf_estatistica, adf_pvalor = float("nan"), float("nan")
+    try:
+        resultado_adf = adfuller(valores, autolag="AIC")
+        adf_estatistica, adf_pvalor = float(resultado_adf[0]), float(resultado_adf[1])
+    except Exception as erro:
+        aviso = (aviso + " " if aviso else "") + f"ADF falhou ({erro.__class__.__name__})."
+
+    taxa_anomalia = (
+        float(dataframe[label_column].astype(bool).mean())
+        if label_column in dataframe.columns
+        else float("nan")
+    )
+
+    return CaracteristicasSerie(
+        n_observacoes=n,
+        periodo_sazonal_inferido=periodo,
+        forca_tendencia=forca_tendencia,
+        forca_sazonalidade=forca_sazonalidade,
+        ruido_desvio_padrao=ruido,
+        acf1=acf1,
+        adf_estatistica=adf_estatistica,
+        adf_pvalor=adf_pvalor,
+        estacionaria=bool(adf_pvalor < 0.05) if not np.isnan(adf_pvalor) else False,
+        taxa_anomalia_rotulada=taxa_anomalia,
+        aviso=aviso,
+    )

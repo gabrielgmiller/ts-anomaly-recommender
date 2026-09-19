@@ -1,0 +1,16 @@
+categoria,metodo,precision,recall,f1,tempo_real_ms,n_detectados
+Paramétrico,Z-Score,1.000,0.052,0.100,0.56 ms,11
+Paramétrico,Mahalanobis,1.000,0.143,0.250,14.86 ms,30
+Paramétrico,GMM,0.933,0.133,0.233,2.71 ms,30
+Paramétrico,Regressão,1.000,0.143,0.250,0.94 ms,30
+Não-Paramétrico,IQR,1.000,0.100,0.182,0.51 ms,21
+Não-Paramétrico,Histograma,0.781,0.119,0.207,0.52 ms,32
+Não-Paramétrico,KDE,0.967,0.138,0.242,0.99 ms,30
+Temporal,Média Móvel,0.698,0.176,0.281,1.22 ms,53
+Temporal,CUSUM,0.562,0.476,0.515,0.83 ms,178
+Temporal,Grubbs,0.000,0.000,0.000,0.52 ms,0
+Proximidade,KNN,0.900,0.129,0.225,1.38 ms,30
+Proximidade,LOF,0.633,0.090,0.158,1.33 ms,30
+Agrupamento,K-Means,0.967,0.138,0.242,32.30 ms,30
+Classificação,One-Class SVM,0.750,0.129,0.220,3.67 ms,36
+Classificação,Isolation Forest,0.767,0.110,0.192,100.54 ms,30

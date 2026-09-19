@@ -1,0 +1,8 @@
+{
+  "python.defaultInterpreterPath": "/Users/gabrielmiller/Documents/UFOP/projeto TCC/tests/anomaly-detection-tcc/.venv/bin/python",
+  "python.interpreterPath": "/Users/gabrielmiller/Documents/UFOP/projeto TCC/tests/anomaly-detection-tcc/.venv/bin/python",
+  "python.analysis.extraPaths": [
+    "./src",
+    "/Users/gabrielmiller/Documents/UFOP/projeto TCC/tests/anomaly-detection-tcc/.venv/lib/python3.14/site-packages"
+  ]
+}

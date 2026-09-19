@@ -1,0 +1,463 @@
+# Detecção de Anomalias em Séries Temporais
+
+Base experimental do TCC **Detecção de Anomalias em Séries Temporais
+Utilizando Aprendizado de Máquina** (UFOP). O repositório carrega, prepara,
+executa e avalia métodos de detecção de anomalias em séries temporais
+univariadas, usando o Numenta Anomaly Benchmark (NAB) como fonte de dados
+reais.
+
+## Objetivo do projeto
+
+Construir um mecanismo de recomendação que, a partir de características
+estatísticas de uma série temporal (tendência, sazonalidade, ruído,
+autocorrelação, estacionariedade), sugere qual método de detecção de
+anomalias tende a funcionar melhor — em vez de depender de um único
+algoritmo fixo. A validação é feita comparando os métodos contra rótulos
+reais do NAB.
+
+## Estado atual (TCC-II, ago/26)
+
+- **Os 19 métodos de detecção candidatos estão implementados** em
+  `src/anomaly_methods.py`, organizados pela taxonomia de Chandola et al.
+  (2009):
+  - *Estatísticos paramétricos:* Z-Score, Mahalanobis (janela deslizante),
+    GMM, Regressão polinomial, PCA (erro de reconstrução, janela deslizante).
+  - *Estatísticos não-paramétricos:* IQR, Histograma (HBOS simplificado), KDE.
+  - *Temporais/sequenciais:* Média móvel com desvio padrão, CUSUM, Grubbs,
+    ARIMA (grid pequeno de ordens, resíduo one-step-ahead).
+  - *Baseados em proximidade:* KNN por distância média, LOF.
+  - *Agrupamento:* K-Means por distância ao centroide, CBLOF.
+  - *Classificação/ML:* One-Class SVM, Isolation Forest.
+  - *Reconstrução:* PCA, **Autoencoder raso** (19º método — extensão
+    prometida em `relatorio_anexoII.tex` a pedido do orientador; `MLPRegressor`
+    de uma camada como gargalo, mesma representação de janela deslizante do
+    PCA, sem framework de deep learning — ver seção
+    "Autoencoder e formas de limiarização" abaixo).
+- **`src/evaluation.py` e `run_real_experiment.py` cobrem os 19 métodos**;
+  `main.py` (experimento didático) continua rodando apenas 4, como
+  demonstração rápida.
+- **As 3 formas de limiarização prometidas no relatório estão implementadas**
+  em `src/thresholding.py` (limiar rígido, estatístico/adaptativo e *fuzzy*)
+  — mecanismos de decisão aplicados aos escores de qualquer método, não
+  detectores novos. Ver seção "Autoencoder e formas de limiarização" abaixo.
+- **Base do NAB selecionada e padronizada (24 séries, 6 categorias)** —
+  entrega "ago/26 (1)" do cronograma do TCC-II. Ver seção
+  "Seleção e preparação da base (NAB)" abaixo.
+- **Extração de características implementada** (`src/feature_extraction.py`:
+  força de tendência/sazonalidade via STL, ACF1, ADF, ruído) e já rodada
+  sobre as 24 séries (`data/processed/meta_features.csv`) — adianta parte de
+  "out/26 (1)" do cronograma.
+- **NAB Score implementado** (`src/nab_score.py`) — a métrica alvo
+  prioritária prometida no relatório do TCC-I ("Não se usará F1 ponto a
+  ponto como critério único"). Reusa a implementação de referência do NAB
+  (`src/vendor/nab_sweeper.py`, vendorizada sem modificações,
+  `github.com/numenta/NAB`, licença MIT em `src/vendor/NAB_LICENSE.txt`) em
+  vez de reimplementar a pontuação por janela. Normaliza 0-100 contra os
+  detectores de referência "nulo" e "perfeito", **por série** (adaptação do
+  NAB original, que normaliza por corpus inteiro — documentado no docstring
+  do módulo). **Rodado em escala** na Etapa 1 (ver seção abaixo).
+- **Separação ajuste/teste implementada** — 15 dos 19 métodos
+  (`src/anomaly_methods.py`) *e* as formas de limiarização a posteriori
+  (`src/thresholding.py`) calibram modelo/limiar **apenas** sobre o segmento
+  inicial de AJUSTE (`train_fraction=0.15` por padrão; `n_ajuste =
+  min(floor(0.15·n), 750)`, mesma fórmula do "probation" do NAB — logo
+  nenhum ponto de calibração entra no NAB Score). A fórmula tem uma
+  definição única em `src/particao_ajuste.py` (módulo-folha). Ver seção
+  "Separação ajuste/teste" abaixo.
+- **Etapa 1 executada** (`run_etapa1.py` + `pontuar_limiarizacao.py` →
+  `results/etapa1/`): os 19 métodos sobre as 24 séries, pontuados por NAB
+  Score nas **3 formas de limiarização** — "rígido" embutido, "adaptativo" e
+  "fuzzy". `nab_scores.csv` tem 1368 linhas (3 × 19 × 24). Ver seção
+  "Etapa 1" abaixo.
+- **Ainda falta**: comparação estatística entre os 19 métodos
+  (Friedman/Nemenyi — Fase C), selecionar os finalistas e treinar o
+  meta-aprendiz ("out/26").
+- Dependências: **`statsmodels`** (ARIMA e `feature_extraction.py`) e
+  **`scikit-learn`** (já usado nos demais métodos; `MLPRegressor` do
+  autoencoder não adiciona pacote novo), ambas já em `requirements.txt`.
+  `nab_score.py`, `thresholding.py` e `particao_ajuste.py` não adicionam
+  dependência nova.
+
+## Estrutura do código
+
+```text
+src/
+├── data_loader.py         # carrega CSV (timestamp, value) e janelas rotuladas do NAB (combined_windows.json)
+├── preprocessing.py       # limpeza e ordenação temporal da série
+├── anomaly_methods.py     # os 19 métodos de detecção (uma função detect_* por método)
+├── detection_pipeline.py  # aplica os 19 métodos a uma série (regras de parâmetro por série); usado por run_real_experiment.py e run_etapa1.py
+├── particao_ajuste.py     # primitivas da partição ajuste/teste (comprimento_ajuste, decisão por quantil no ajuste); módulo-folha só numpy
+├── thresholding.py        # 3 formas de limiarização (rígido, adaptativo, fuzzy) aplicadas aos escores
+├── evaluation.py          # comparação entre métodos e cálculo de precision/recall/f1 (19 métodos)
+├── feature_extraction.py  # características estatísticas por série (STL, ACF1, ADF, ruído)
+├── nab_score.py           # NAB Score por série (métrica alvo prioritária), sobre src/vendor/
+├── vendor/                # código de terceiros vendorizado sem modificações (ver LICENSE em cada arquivo)
+│   ├── nab_sweeper.py     #   Sweeper original do NAB (github.com/numenta/NAB, MIT)
+│   ├── nab_profiles.json  #   os 3 perfis oficiais de custo (standard, reward_low_FP/FN_rate)
+│   └── NAB_LICENSE.txt    #   licença MIT do NAB, para atribuição
+└── visualization.py       # plot da série e das anomalias detectadas
+
+notebooks/
+├── 01_experimento_didatico.ipynb     # série sintética curta, inspeção manual
+├── 02_experimento_base_real.ipynb    # fluxo completo em uma série real do NAB
+├── 03_analise_comparativa.ipynb      # comparação entre métodos
+└── 04_metodos_chandola_completo.ipynb # os métodos organizados por taxonomia (ainda reflete os 15 originais, não os 19 atuais)
+
+tests/                       # suíte pytest (data_loader, anomaly_methods, evaluation, integration,
+                              # dataset_preparation, feature_extraction, nab_score, thresholding, etapa1,
+                              # consistencia_limiarizacao, pontuar_limiarizacao)
+main.py                      # roda o experimento didático (série sintética)
+run_real_experiment.py       # roda UMA série real do NAB (via src/detection_pipeline.py) + métricas F1
+                              # ponto a ponto; para a métrica alvo (NAB Score) em escala, ver run_etapa1.py
+select_nab_series.py         # seleciona 24 séries do NAB, diversas e reprodutíveis (ver seção abaixo)
+prepare_nab_dataset.py       # carrega/padroniza as 24 séries selecionadas (data/processed/)
+build_features_table.py      # roda feature_extraction.py sobre as 24 séries -> meta_features.csv
+run_etapa1.py                # Etapa 1: os 19 métodos × as 24 séries, pontuados por NAB Score (formas rígido + adaptativo) -> results/etapa1/
+pontuar_limiarizacao.py      # Fase B.2: pontua a forma "fuzzy" a partir de results/etapa1/deteccoes/ (sem re-rodar detector); anexa a nab_scores.csv
+```
+
+## Como preparar e executar
+
+Requer Python 3.10 ou superior.
+
+```bash
+cd anomaly-detection-tcc
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python main.py
+```
+
+No macOS/Linux, se `python` não estiver disponível antes da ativação, use
+`python3 -m venv .venv`. Depois de ativar o ambiente, o comando `python`
+aponta para o executável correto.
+
+O script salva os resultados em:
+
+- `results/tables/resultado_experimento_didatico.csv`
+- `results/figures/grafico_experimento_didatico.png`
+
+Para abrir os notebooks:
+
+```bash
+jupyter notebook notebooks/
+```
+
+## Dados reais e rótulos (NAB)
+
+Para rodar o exemplo real completo, baixe do repositório oficial do NAB
+(disponível também em `Fontes/NAB-master` neste projeto):
+
+1. Série temporal, ex.: `data/realKnownCause/ambient_temperature_system_failure.csv`
+2. Janelas rotuladas: `labels/combined_windows.json`
+
+Organize localmente assim:
+
+```text
+data/
+├── labels/
+│   └── combined_windows.json
+└── raw/
+    └── ambient_temperature_system_failure.csv
+```
+
+O CSV precisa conter `timestamp` e `value`. Execute:
+
+```bash
+python run_real_experiment.py
+```
+
+Para outra série NAB, informe o arquivo e a chave usada no JSON:
+
+```bash
+python run_real_experiment.py \
+  --csv data/raw/machine_temperature_system_failure.csv \
+  --labels data/labels/combined_windows.json \
+  --series-key realKnownCause/machine_temperature_system_failure.csv
+```
+
+O comando gera as detecções, métricas (`precision`, `recall`, `f1` e matriz de
+confusão) e o gráfico em `results/`. Essas métricas tratam cada ponto dentro
+de uma janela NAB como anômalo; são úteis para comparação inicial, mas não
+substituem o score temporal oficial do NAB (`Fontes/NAB-master/results/final_results.json`,
+usado apenas como referência externa).
+
+## Seleção e preparação da base (NAB)
+
+O NAB tem 58 séries rotuladas em 7 categorias; `artificialNoAnomaly` (5
+séries) não tem nenhuma janela de anomalia e por isso é excluída — sem
+anomalia não há "método vencedor" para rotular o meta-aprendiz. Das 6
+categorias restantes (53 séries), `select_nab_series.py` escolhe até 4 por
+categoria em posições igualmente espaçadas pelo número de observações
+(cobrindo série curta/mediana/longa da categoria, não as primeiras por ordem
+alfabética) — resultando em 24 séries, dentro da faixa de 20-25 planejada.
+A regra é determinística e documentada no próprio script; rodar de novo
+reproduz a mesma seleção.
+
+```bash
+python select_nab_series.py --nab-source ../../Fontes/NAB-master
+python prepare_nab_dataset.py --nab-source ../../Fontes/NAB-master
+python build_features_table.py
+```
+
+- `select_nab_series.py` → `data/nab_selecao_series.csv` (quais séries e por quê).
+- `prepare_nab_dataset.py` → copia os CSVs brutos para `data/raw/`, aplica
+  `load_csv_series` + `prepare_time_series` + `add_window_labels` (mesmas
+  funções do `run_real_experiment.py`) e salva cada série padronizada em
+  `data/processed/<categoria>__<arquivo>.csv` (`timestamp`, `value`,
+  `anomalia_real`), além do manifesto `data/processed/dataset_manifest.csv`
+  (linhas, período coberto, intervalo de amostragem, % de pontos anômalos —
+  a "documentação da base" do cronograma).
+- `build_features_table.py` → roda `src/feature_extraction.py` (decomposição
+  STL robusta, força de tendência/sazonalidade, ACF1, teste ADF) sobre as 24
+  séries processadas e salva `data/processed/meta_features.csv` — o X do
+  meta-aprendiz. **Atenção**: a STL robusta é lenta nas séries maiores
+  (~40s nas séries de ~15-23 mil pontos); rodar o script completo leva
+  alguns minutos.
+
+Os 19 métodos já foram executados sobre essas 24 séries (`run_etapa1.py`,
+seção "Etapa 1" abaixo), usando `data/processed/*.csv` como entrada.
+
+## Etapa 1 — os 19 métodos × as 24 séries
+
+`run_etapa1.py` roda o pipeline completo de detecção (`src/detection_pipeline.py`,
+os 19 métodos com regras de parâmetro por série) sobre cada uma das 24
+séries de `data/processed/` e pontua cada método com o **NAB Score**
+(`src/nab_score.py`) — não F1 ponto a ponto. Usa as versões corrigidas na
+Fase A (separação ajuste/teste).
+
+```bash
+python run_etapa1.py --nab-source ../../Fontes/NAB-master
+# opções: --contamination 0.01  --train-fraction 0.15  --perfil standard  --limit N
+python pontuar_limiarizacao.py --nab-source ../../Fontes/NAB-master
+# opções: --percentil-baixo 70  --percentil-alto 95  --corte-defuzzificacao 0.5  --forcar
+```
+
+As **3 formas de limiarização**, todas causais, são pontuadas:
+- `forma_limiar = "rigido"` — a decisão embutida em cada `detect_*` (quantil
+  de `contamination` sobre o segmento de ajuste), gravada por `run_etapa1.py`;
+- `"adaptativo"` — `thresholding.limiar_adaptativo` (mediana + k·MAD em
+  janela móvel causal), gravada por `run_etapa1.py`;
+- `"fuzzy"` — `thresholding.limiar_fuzzy` (grau de pertinência entre dois
+  percentis do escore, calibrados só no segmento de ajuste),
+  gravada por `pontuar_limiarizacao.py` a partir de `deteccoes/<slug>.csv.gz`
+  (**sem re-rodar detector**) e **anexada** a `nab_scores.csv`.
+
+`nab_scores.csv` fica com **1368 linhas** = 3 formas × 19 métodos × 24
+séries.
+
+Saída em `results/etapa1/`:
+
+- `nab_scores.csv` — a matriz: 1 linha por (série, método, forma_limiar).
+  Colunas: `serie`, `categoria`, `chave_rotulo`, `n_obs`, `metodo`,
+  `forma_limiar`, `perfil`, `score_bruto`, `score_nulo`, `score_perfeito`,
+  `score_normalizado`, `n_anomalias_detectadas`, `frac_anomalias_detectadas`,
+  `tempo_deteccao_s`, `erro`.
+- `deteccoes/<slug>.csv.gz` — escores (`score_*`) e decisões (`anomalia_*`,
+  `anomalia_*_adaptativo`) por ponto, para reprocessar (outro perfil, outra
+  forma de limiarização) sem re-rodar os detectores. `pd.read_csv` lê o
+  `.gz` direto.
+- `vencedores.csv` — por (série, forma): método de maior `score_normalizado`,
+  o score, e a margem para o 2º (preview do alvo do meta-aprendiz).
+- `resumo_execucao.json` — data, tempos, parâmetros, lista de falhas
+  (série × método × motivo), versões das bibliotecas.
+- `resumo_limiarizacao.json` — metadados da rodada `pontuar_limiarizacao.py`,
+  incluindo a checagem de consistência do "rígido recalibrado" (o
+  `limiar_rigido` de `thresholding.py`, recalibrado no ajuste, tem de
+  reproduzir `anomalia_<metodo>` — 0 divergências reais / 336 checagens).
+
+Um método que falha numa série (ex.: ARIMA não converge) é registrado em
+`resumo_execucao.json` e na coluna `erro`, sem interromper os demais.
+
+**Leitura dos resultados** (ver `Texto/diario_execucao_tcc2.md`, entradas de
+02/09/2026): com `contamination` fixo, o quantil não-supervisionado
+super-marca em séries com deriva — a maioria dos `score_normalizado` fica
+negativa. Sob a forma **rígida**, os dois métodos de corte teórico fixo
+(`grubbs`, `zscore`) são os melhores; sob a forma **fuzzy**, o corte por
+percentil achata essa vantagem e o `iqr` passa a dominar (13/24 séries). O
+ranking *relativo por série* — o que as Fases C/D usam — continua válido em
+qualquer forma.
+
+## NAB Score (métrica alvo do meta-rótulo)
+
+`src/nab_score.py` calcula o NAB Score de UM método sobre UMA série, a
+partir da decisão binária já calculada (a coluna `anomalia_<metodo>` — não
+varre limiares usando os rótulos, para não violar a separação ajuste/teste
+prometida no relatório):
+
+```python
+from src.data_loader import load_nab_windows
+from src.nab_score import calcular_nab_score, avaliar_nab_score_todos_metodos
+
+windows = load_nab_windows("data/labels/combined_windows.json", "realTraffic/speed_7578.csv")
+
+# um método:
+calcular_nab_score(serie["timestamp"], serie["anomalia_zscore"], windows, "realTraffic/speed_7578.csv")
+# {'score_bruto': ..., 'score_nulo': ..., 'score_perfeito': ..., 'score_normalizado': ...}
+
+# todos os métodos já calculados no dataframe de uma vez (uma linha por método):
+avaliar_nab_score_todos_metodos(serie, "timestamp", windows, "realTraffic/speed_7578.csv")
+```
+
+`score_normalizado` fica em 0-100 (0 = "detectar nada", 100 = "acertar
+exatamente as janelas, sem falso positivo"; pode passar de 100 ou ficar
+negativo em séries degeneradas — o denominador da normalização, ver
+docstring do módulo). Reusa a implementação de referência do NAB
+(`src/vendor/nab_sweeper.py`), com uma diferença documentada: o NAB
+original normaliza por *corpus inteiro*; aqui a normalização é **por
+série**, porque cada série é uma observação do meta-aprendiz. Os 3 perfis
+oficiais do NAB (`standard`, `reward_low_FP_rate`, `reward_low_FN_rate`)
+estão disponíveis via o parâmetro `perfil`.
+
+**Pendente**: `run_real_experiment.py` ainda usa F1 ponto a ponto — migrar
+para `nab_score.py` faz parte da Etapa 1 (rodar os 19 métodos nas 24
+séries), para que a matriz série×método já saia na métrica prometida no
+relatório em vez de precisar ser recalculada depois.
+
+## Separação ajuste/teste
+
+O relatório do TCC-I (`relatorio_anexoII.tex`, seção "Hiperparâmetros,
+limiares e análise estatística") promete "separação estrita entre ajuste e
+teste, sem uso de dados futuros nem dos rótulos de teste para calibrar
+limiares". Até 19/08 isso não valia para ~10 métodos, que ajustavam o
+modelo e calculavam o limiar (quantil de `contamination`) sobre a **série
+inteira sob avaliação**, inclusive pontos "futuros" em relação a cada ponto
+testado.
+
+A fórmula do segmento de ajuste vive num módulo-folha,
+`src/particao_ajuste.py` (só `numpy`): `comprimento_ajuste`,
+`decidir_por_quantil_no_ajuste` (limiar por quantil só no ajuste + máscara)
+e `validar_segmento_ajuste`. `anomaly_methods.py` reexporta com os aliases
+privados históricos; `thresholding.py` importa direto (sem criar ciclo, sem
+arrastar `scikit-learn` para um módulo que só transforma escore em decisão).
+
+**Como ficou** (`src/anomaly_methods.py` + `src/particao_ajuste.py`):
+
+- Cada método afetado ganhou o parâmetro **keyword-only**
+  `train_fraction: float = 0.15`. O segmento inicial de AJUSTE tem
+  `n_ajuste = min(floor(train_fraction · n), train_fraction · 5000)` — a
+  **mesma fórmula** de `Sweeper._getProbationaryLength`
+  (`src/vendor/nab_sweeper.py`). Com o default 0.15, esse segmento coincide
+  com o período de "probation" que `src/nab_score.py` já ignora na
+  pontuação: **nenhum ponto usado para calibrar entra na métrica alvo**.
+- Modelo/estatística **e** limiar de escore são estimados só em
+  `valores[:n_ajuste]`; os pontos de `[n_ajuste:]` são puro teste. Para os
+  métodos de janela (`pca`, `mahalanobis`, `autoencoder`) o `fit` usa só as
+  janelas cujo índice-alvo cai no ajuste — a representação de janela já era
+  causal.
+- A coluna `anomalia_*` sai sempre como `False` no segmento de ajuste
+  (mesma convenção do *warm-up* de janela); a coluna `score_*` continua
+  completa (necessária para `src/thresholding.py` e inspeção).
+- `detect_lof`, `detect_one_class_svm` e `detect_isolation_forest` deixaram
+  de usar o `predict`/`fit_predict` in-sample do próprio estimador e passaram
+  a decidir pelo quantil de `contamination` sobre os escores de ajuste
+  (LOF agora roda em modo `novelty=True`) — as decisões mudam em relação à
+  versão anterior.
+
+**15 métodos** recebem a divisão: `knn`, `kmeans`, `cblof`, `lof`,
+`one_class_svm`, `isolation_forest`, `gmm`, `iqr`, `histogram`, `kde`,
+`regressao`, `arima`, `mahalanobis`, `pca`, `autoencoder`.
+
+**4 métodos ficam de fora, documentado**: `zscore`, `cusum` e `grubbs` usam
+um corte teórico fixo (z; h = k·σ; valor crítico de Grubbs), não um quantil
+calibrado na distribuição da série sob teste — são testes estatísticos
+clássicos de amostra completa por definição, não por conveniência.
+`rolling_statistics` já é estritamente causal (`shift(1).rolling`).
+
+**Observação para a análise dos resultados**: com calibração estritamente
+causal, métodos de estatística/tendência global (ex.: `regressao`) tendem a
+marcar muitos pontos em séries com deriva forte — o limiar vem de um
+retrato dos primeiros 15%. É o comportamento esperado, e a mitigação
+prevista é o `limiar_adaptativo` de `src/thresholding.py` (janela causal
+que se re-adapta) na comparação das 3 formas de limiarização.
+
+**Fechado na Fase B.2** (02/09/2026): `limiar_rigido` e
+`grau_pertinencia_fuzzy` de `src/thresholding.py` aceitam `n_ajuste` (com o
+default `None` = comportamento global histórico) e calibram o corte só no
+segmento de ajuste. `limiar_rigido` recalibrado reproduz `anomalia_<metodo>`
+por construção — verificado sobre as 24 séries (`resumo_limiarizacao.json`,
+0 divergências reais) e em `tests/test_consistencia_limiarizacao.py`.
+
+## Autoencoder e formas de limiarização
+
+A tabela "Métodos candidatos" de `relatorio_anexoII.tex` promete dois itens
+além dos 18 métodos originais do TCC-I, ambos agora implementados:
+
+1. **Autoencoder** (`detect_autoencoder` em `src/anomaly_methods.py`) — 19º
+   método, na mesma família de erro de reconstrução do PCA. Usa a mesma
+   representação de janela deslizante de `detect_pca`
+   (`[x_t, ..., x_{t-w+1}]`), mas reconstrói a janela com um autoencoder raso
+   (`sklearn.neural_network.MLPRegressor`, uma única camada oculta como
+   gargalo, treinado X→X) em vez de uma projeção linear — deliberadamente
+   sem framework de deep learning, para respeitar o escopo "sem deep
+   learning pesado" do TCC. O score é o erro quadrático médio de
+   reconstrução (nas variáveis padronizadas); a decisão usa o mesmo
+   limiar por quantil de `contamination` dos demais métodos.
+
+   ```python
+   from src.anomaly_methods import detect_autoencoder
+
+   resultado = detect_autoencoder(serie, "value", window_size=24, contamination=0.05)
+   # -> colunas score_autoencoder, anomalia_autoencoder
+   ```
+
+2. **As três formas de limiarização** (`src/thresholding.py`) — o relatório
+   é explícito: a lógica *fuzzy* "não é um detector independente, mas um
+   mecanismo de decisão aplicado aos escores"; por isso `thresholding.py` é
+   genérico, aplicável ao `score_*` de qualquer um dos 19 métodos, em vez de
+   duplicar lógica de limiarização método a método:
+   - `limiar_rigido`: quantil do escore, fixo para toda a série (a mesma
+     lógica de `contamination` já embutida em cada `detect_*`). Com
+     `n_ajuste`, calibra só no segmento de ajuste e delega a
+     `particao_ajuste.decidir_por_quantil_no_ajuste`.
+   - `limiar_adaptativo`: mediana + k·MAD em janela móvel **causal**
+     (usa só escores estritamente anteriores ao ponto avaliado, via
+     `shift(1)` antes do `rolling`), para se adaptar a mudanças de
+     nível/dispersão do escore ao longo do tempo.
+   - `limiar_fuzzy`: grau de pertinência trapezoidal/linear entre dois
+     percentis do escore (zona de incerteza, sem corte abrupto),
+     defuzzificado por um corte no grau de pertinência. Com `n_ajuste`, os
+     percentis vêm só do segmento de ajuste.
+
+   Nenhuma das três usa os rótulos verdadeiros para calibrar o limiar —
+   mesma restrição de separação ajuste/teste que vale para os 19 métodos.
+   Na Etapa 1 (`pontuar_limiarizacao.py`) o fuzzy roda com
+   `n_ajuste = comprimento_ajuste(n, 0.15)`; `pca`/`mahalanobis`/`autoencoder`
+   recebem ainda a máscara de warm-up de janela.
+
+   ```python
+   from src.thresholding import aplicar_formas_limiarizacao
+
+   # aplica as 3 formas a todas as colunas score_* do dataframe de uma vez
+   comparado = aplicar_formas_limiarizacao(
+       resultado, contaminacao=0.05, train_fraction=0.15
+   )
+   # -> anomalia_autoencoder_rigido, anomalia_autoencoder_adaptativo, anomalia_autoencoder_fuzzy, ...
+   # train_fraction=None (default) mantém a calibração global histórica.
+   ```
+
+Ambos validados nas 24 séries processadas (`data/processed/*.csv`),
+incluindo a maior (~22,7 mil pontos): tempo de execução da ordem de
+segundos por série, sem gargalo para a Etapa 1.
+
+## Testes automatizados
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest
+python -m pytest --cov=src --cov=main --cov=run_real_experiment
+```
+
+Os testes usam dados temporários pequenos; os arquivos reais do NAB não são
+necessários para validar o código, apenas para produzir resultados
+experimentais válidos para o TCC.
+
+## Relação com o TCC
+
+Este repositório é a base experimental do trabalho: padroniza a execução dos
+métodos de detecção, registra scores e decisões, e (em construção) vai gerar
+a tabela série×método×score sobre as 24 séries selecionadas do NAB, cruzá-la
+com `meta_features.csv`, e treinar o meta-learner que recomenda o melhor
+método por característica. Escopo fechado: séries univariadas, anomalias
+pontuais/contextuais, sem deep learning pesado, 100% baseado no benchmark
+público NAB.

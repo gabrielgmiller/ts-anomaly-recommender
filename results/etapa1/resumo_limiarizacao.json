@@ -1,0 +1,57 @@
+{
+  "data": "2026-09-03T00:24:08+00:00",
+  "forma_limiar": "fuzzy",
+  "n_series": 24,
+  "n_metodos": 19,
+  "n_linhas_novas": 456,
+  "n_linhas_nab_scores_total": 1368,
+  "n_erros": 0,
+  "parametros_fuzzy": {
+    "percentil_baixo": 70.0,
+    "percentil_alto": 95.0,
+    "corte_defuzzificacao": 0.5,
+    "train_fraction": 0.15,
+    "perfil": "standard"
+  },
+  "consistencia_rigido": {
+    "contaminacao": 0.01,
+    "n_checagens": 336,
+    "n_divergencias": 0,
+    "n_empates_no_limiar": 1
+  },
+  "tempo_total_s": 12.9,
+  "tempos_por_serie_s": {
+    "artificialWithAnomaly__art_daily_flatmiddle": 0.34,
+    "artificialWithAnomaly__art_daily_jumpsup": 0.32,
+    "artificialWithAnomaly__art_daily_nojump": 0.34,
+    "artificialWithAnomaly__art_load_balancer_spikes": 0.32,
+    "realAdExchange__exchange-3_cpc_results": 0.13,
+    "realAdExchange__exchange-2_cpc_results": 0.14,
+    "realAdExchange__exchange-2_cpm_results": 0.16,
+    "realAdExchange__exchange-4_cpm_results": 0.15,
+    "realAWSCloudwatch__iio_us-east-1_i-a2eb1cd9_NetworkIn": 0.15,
+    "realAWSCloudwatch__ec2_cpu_utilization_825cc2": 0.32,
+    "realAWSCloudwatch__elb_request_count_8c0756": 0.38,
+    "realAWSCloudwatch__ec2_network_in_5abac7": 0.38,
+    "realKnownCause__rogue_agent_key_hold": 0.15,
+    "realKnownCause__rogue_agent_key_updown": 0.44,
+    "realKnownCause__nyc_taxi": 0.97,
+    "realKnownCause__machine_temperature_system_failure": 2.07,
+    "realTraffic__speed_7578": 0.11,
+    "realTraffic__occupancy_6005": 0.2,
+    "realTraffic__TravelTime_387": 0.22,
+    "realTraffic__speed_6005": 0.19,
+    "realTweets__Twitter_volume_AMZN": 1.38,
+    "realTweets__Twitter_volume_KO": 1.35,
+    "realTweets__Twitter_volume_UPS": 1.33,
+    "realTweets__Twitter_volume_CRM": 1.33
+  },
+  "versoes": {
+    "python": "3.14.0",
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.9.0",
+    "statsmodels": "0.14.6"
+  }
+}
