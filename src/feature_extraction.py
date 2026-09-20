@@ -90,9 +90,24 @@ def extrair_caracteristicas(
     value_column: str = "value",
     timestamp_column: str = "timestamp",
     label_column: str = "anomalia_real",
+    adf_maxlag: int | None = None,
 ) -> CaracteristicasSerie:
     """Extrai o vetor de características de uma série já padronizada
     (saída de `prepare_nab_dataset.py`: colunas timestamp/value/anomalia_real).
+
+    `adf_maxlag`: por padrão (`None`), o teste ADF busca a defasagem que
+    minimiza o AIC (`autolag="AIC"`, comportamento histórico, usado pelo
+    NAB) — a busca testa O(maxlag) regressões e, em séries de centenas de
+    milhares de pontos (UCR Anomaly Archive), isso fica caro demais (~60s e
+    ~12GB de RAM por série de 900 mil pontos, mesmo limitando a busca a 50
+    defasagens). Quando `adf_maxlag` é dado, pula a busca e usa essa
+    defasagem fixa (`autolag=None`) — ~75x mais rápido e ~15x mais leve
+    nesse caso (0.8s / 0.8GB), ao custo de uma defasagem não
+    necessariamente ótima por AIC. Para o propósito de meta-característica
+    (indicar se a série é estacionária, não um teste econométrico de
+    precisão), essa perda não é relevante. Só `build_features_table_ucr.py`
+    passa esse parâmetro; `build_features_table.py` (NAB) mantém o default,
+    então `meta_features.csv` não muda.
     """
     for coluna in (value_column, timestamp_column):
         if coluna not in dataframe.columns:
@@ -129,7 +144,10 @@ def extrair_caracteristicas(
 
     adf_estatistica, adf_pvalor = float("nan"), float("nan")
     try:
-        resultado_adf = adfuller(valores, autolag="AIC")
+        if adf_maxlag is None:
+            resultado_adf = adfuller(valores, autolag="AIC")
+        else:
+            resultado_adf = adfuller(valores, maxlag=adf_maxlag, autolag=None)
         adf_estatistica, adf_pvalor = float(resultado_adf[0]), float(resultado_adf[1])
     except Exception as erro:
         aviso = (aviso + " " if aviso else "") + f"ADF falhou ({erro.__class__.__name__})."

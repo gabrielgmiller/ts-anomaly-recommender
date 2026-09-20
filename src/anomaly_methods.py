@@ -30,6 +30,17 @@ como não-anômalo na coluna `anomalia_*` (mesma convenção do warm-up de
 janela de `detect_pca`/`detect_mahalanobis`), enquanto a coluna `score_*`
 continua completa (necessária para `src/thresholding.py` e para inspeção).
 
+Os 15 métodos que calibram no ajuste também aceitam `n_ajuste: int | None`
+(keyword-only). Quando dado, sobrepõe `train_fraction` inteiramente — é
+usado como o comprimento do segmento de ajuste diretamente, sem passar
+pelo teto `min(·, train_fraction * 5000)` de `_comprimento_ajuste`. Existe
+porque esse teto (herdado do "probation" do NAB Sweeper, pensado para
+séries de até ~20 mil pontos) é sempre o fator limitante em séries bem
+maiores — caso do UCR Time Series Anomaly Archive, cujo corte treino/teste
+vem embutido no nome do arquivo (`src/ucr_loader.py`) e costuma ser bem
+maior que esse teto. Com `n_ajuste=None` (default) o comportamento é
+idêntico ao histórico.
+
 Exceções documentadas: `detect_zscore`, `detect_cusum` e `detect_grubbs`
 usam um corte teórico fixo (z; h = k·sigma; valor crítico de Grubbs), não
 um quantil calibrado na distribuição da série sob teste — são testes
@@ -138,6 +149,7 @@ def detect_knn_distance(
     contamination: float = 0.1,
     *,
     train_fraction: float = 0.15,
+    n_ajuste: int | None = None,
 ) -> pd.DataFrame:
     """Usa a distância média aos k vizinhos mais próximos como score.
 
@@ -154,7 +166,8 @@ def detect_knn_distance(
     result = dataframe.copy()
     values = result[[value_column]].to_numpy(dtype=float)
     n = len(values)
-    n_ajuste = _comprimento_ajuste(n, train_fraction)
+    if n_ajuste is None:
+        n_ajuste = _comprimento_ajuste(n, train_fraction)
     _validar_segmento_ajuste(n_ajuste, k_neighbors + 1, "os k vizinhos (k_neighbors + 1)")
 
     model = NearestNeighbors(n_neighbors=k_neighbors + 1)
@@ -183,6 +196,7 @@ def detect_kmeans_distance(
     random_state: int = 42,
     *,
     train_fraction: float = 0.15,
+    n_ajuste: int | None = None,
 ) -> pd.DataFrame:
     """Usa a distância ao centroide atribuído pelo K-Means como score.
 
@@ -198,7 +212,8 @@ def detect_kmeans_distance(
 
     result = dataframe.copy()
     values = result[[value_column]].to_numpy(dtype=float)
-    n_ajuste = _comprimento_ajuste(len(values), train_fraction)
+    if n_ajuste is None:
+        n_ajuste = _comprimento_ajuste(len(values), train_fraction)
     _validar_segmento_ajuste(n_ajuste, n_clusters, "n_clusters")
 
     model = KMeans(n_clusters=n_clusters, random_state=random_state, n_init=10)
@@ -224,6 +239,7 @@ def detect_cblof(
     random_state: int = 42,
     *,
     train_fraction: float = 0.15,
+    n_ajuste: int | None = None,
 ) -> pd.DataFrame:
     """Cluster-Based Local Outlier Factor (CBLOF).
 
@@ -256,7 +272,8 @@ def detect_cblof(
     result = dataframe.copy()
     values = result[[value_column]].to_numpy(dtype=float)
     n = len(values)
-    n_ajuste = _comprimento_ajuste(n, train_fraction)
+    if n_ajuste is None:
+        n_ajuste = _comprimento_ajuste(n, train_fraction)
     _validar_segmento_ajuste(n_ajuste, n_clusters, "n_clusters")
 
     model = KMeans(n_clusters=n_clusters, random_state=random_state, n_init=10)
@@ -311,6 +328,7 @@ def detect_iqr(
     k: float = 1.5,
     *,
     train_fraction: float = 0.15,
+    n_ajuste: int | None = None,
 ) -> pd.DataFrame:
     """IQR / Cercas de Tukey.
 
@@ -323,7 +341,8 @@ def detect_iqr(
     _validate_value_column(dataframe, value_column)
     result = dataframe.copy()
     values = result[value_column].to_numpy(dtype=float)
-    n_ajuste = _comprimento_ajuste(len(values), train_fraction)
+    if n_ajuste is None:
+        n_ajuste = _comprimento_ajuste(len(values), train_fraction)
     _validar_segmento_ajuste(n_ajuste, 4, "estimar Q1/Q3")
 
     q1, q3 = np.percentile(values[:n_ajuste], [25, 75])
@@ -349,6 +368,7 @@ def detect_histogram(
     contamination: float = 0.1,
     *,
     train_fraction: float = 0.15,
+    n_ajuste: int | None = None,
 ) -> pd.DataFrame:
     """Densidade por histograma (HBOS simplificado).
 
@@ -362,7 +382,8 @@ def detect_histogram(
         raise ValueError("contamination deve estar entre 0 e 1.")
     result = dataframe.copy()
     values = result[value_column].to_numpy(dtype=float)
-    n_ajuste = _comprimento_ajuste(len(values), train_fraction)
+    if n_ajuste is None:
+        n_ajuste = _comprimento_ajuste(len(values), train_fraction)
     _validar_segmento_ajuste(n_ajuste, n_bins, "os n_bins do histograma")
 
     hist, edges = np.histogram(values[:n_ajuste], bins=n_bins, density=True)
@@ -384,6 +405,7 @@ def detect_kde(
     bandwidth: str = "silverman",
     *,
     train_fraction: float = 0.15,
+    n_ajuste: int | None = None,
 ) -> pd.DataFrame:
     """Estimação de Densidade por Kernel (KDE).
 
@@ -397,7 +419,8 @@ def detect_kde(
         raise ValueError("contamination deve estar entre 0 e 1.")
     result = dataframe.copy()
     values = result[value_column].to_numpy(dtype=float)
-    n_ajuste = _comprimento_ajuste(len(values), train_fraction)
+    if n_ajuste is None:
+        n_ajuste = _comprimento_ajuste(len(values), train_fraction)
     _validar_segmento_ajuste(n_ajuste, 4, "estimar a densidade KDE")
 
     kde = gaussian_kde(values[:n_ajuste], bw_method=bandwidth)
@@ -420,6 +443,7 @@ def detect_mahalanobis(
     contamination: float = 0.1,
     *,
     train_fraction: float = 0.15,
+    n_ajuste: int | None = None,
 ) -> pd.DataFrame:
     """Distância de Mahalanobis com janela de atraso (lag window).
 
@@ -442,7 +466,8 @@ def detect_mahalanobis(
     if n < window_size + 1:
         raise ValueError("Série muito curta para o window_size fornecido.")
 
-    n_ajuste = _comprimento_ajuste(n, train_fraction)
+    if n_ajuste is None:
+        n_ajuste = _comprimento_ajuste(n, train_fraction)
     _validar_segmento_ajuste(n_ajuste, window_size, "pelo menos uma janela de ajuste")
     # Nº de janelas cujo índice-alvo (window_size - 1 + j) cai no ajuste.
     n_treino_win = n_ajuste - (window_size - 1)
@@ -492,6 +517,7 @@ def detect_gmm(
     random_state: int = 42,
     *,
     train_fraction: float = 0.15,
+    n_ajuste: int | None = None,
 ) -> pd.DataFrame:
     """Mistura de Gaussianas (GMM) — log-verossimilhança negativa como score.
 
@@ -505,7 +531,8 @@ def detect_gmm(
         raise ValueError("contamination deve estar entre 0 e 1.")
     result = dataframe.copy()
     values = result[value_column].to_numpy(dtype=float).reshape(-1, 1)
-    n_ajuste = _comprimento_ajuste(len(values), train_fraction)
+    if n_ajuste is None:
+        n_ajuste = _comprimento_ajuste(len(values), train_fraction)
     _validar_segmento_ajuste(n_ajuste, n_components, "os n_components do GMM")
 
     gmm = GaussianMixture(n_components=n_components, random_state=random_state)
@@ -526,6 +553,7 @@ def detect_regression(
     contamination: float = 0.1,
     *,
     train_fraction: float = 0.15,
+    n_ajuste: int | None = None,
 ) -> pd.DataFrame:
     """Modelo de regressão polinomial — resíduo como score.
 
@@ -541,7 +569,8 @@ def detect_regression(
     result = dataframe.copy()
     values = result[value_column].to_numpy(dtype=float)
     n = len(values)
-    n_ajuste = _comprimento_ajuste(n, train_fraction)
+    if n_ajuste is None:
+        n_ajuste = _comprimento_ajuste(n, train_fraction)
     _validar_segmento_ajuste(n_ajuste, degree + 1, "ajustar o polinômio")
 
     X = np.arange(n).reshape(-1, 1)
@@ -570,6 +599,7 @@ def detect_pca(
     random_state: int = 42,
     *,
     train_fraction: float = 0.15,
+    n_ajuste: int | None = None,
 ) -> pd.DataFrame:
     """PCA — erro de reconstrução com janela de atraso (lag window).
 
@@ -603,7 +633,8 @@ def detect_pca(
     if not 1 <= n_components < window_size:
         raise ValueError("n_components deve estar entre 1 e window_size - 1.")
 
-    n_ajuste = _comprimento_ajuste(n, train_fraction)
+    if n_ajuste is None:
+        n_ajuste = _comprimento_ajuste(n, train_fraction)
     _validar_segmento_ajuste(n_ajuste, window_size, "pelo menos uma janela de ajuste")
     n_treino_win = n_ajuste - (window_size - 1)
     if n_treino_win <= n_components:
@@ -642,6 +673,7 @@ def detect_autoencoder(
     random_state: int = 42,
     *,
     train_fraction: float = 0.15,
+    n_ajuste: int | None = None,
 ) -> pd.DataFrame:
     """Autoencoder raso — erro de reconstrução com janela de atraso (lag window).
 
@@ -686,7 +718,8 @@ def detect_autoencoder(
     if not 1 <= bottleneck_size < window_size:
         raise ValueError("bottleneck_size deve estar entre 1 e window_size - 1.")
 
-    n_ajuste = _comprimento_ajuste(n, train_fraction)
+    if n_ajuste is None:
+        n_ajuste = _comprimento_ajuste(n, train_fraction)
     _validar_segmento_ajuste(n_ajuste, window_size, "pelo menos uma janela de ajuste")
     n_treino_win = n_ajuste - (window_size - 1)
     if n_treino_win < 2:
@@ -811,6 +844,7 @@ def detect_arima(
     contamination: float = 0.1,
     *,
     train_fraction: float = 0.15,
+    n_ajuste: int | None = None,
 ) -> pd.DataFrame:
     """ARIMA — resíduo do ajuste one-step-ahead como score de anomalia.
 
@@ -840,7 +874,8 @@ def detect_arima(
             "Série muito curta para ajustar um modelo ARIMA (mínimo 10 pontos)."
         )
 
-    n_ajuste = _comprimento_ajuste(n, train_fraction)
+    if n_ajuste is None:
+        n_ajuste = _comprimento_ajuste(n, train_fraction)
     _validar_segmento_ajuste(n_ajuste, 10, "ajustar o modelo ARIMA")
 
     candidate_orders = orders or [
@@ -905,6 +940,7 @@ def detect_lof(
     contamination: float = 0.1,
     *,
     train_fraction: float = 0.15,
+    n_ajuste: int | None = None,
 ) -> pd.DataFrame:
     """Local Outlier Factor (LOF), em modo *novelty*.
 
@@ -924,7 +960,8 @@ def detect_lof(
 
     result = dataframe.copy()
     values = result[[value_column]].to_numpy(dtype=float)
-    n_ajuste = _comprimento_ajuste(len(values), train_fraction)
+    if n_ajuste is None:
+        n_ajuste = _comprimento_ajuste(len(values), train_fraction)
     k = min(n_neighbors, max(1, n_ajuste - 1))
     _validar_segmento_ajuste(n_ajuste, k + 1, "os n_neighbors do LOF")
 
@@ -948,6 +985,8 @@ def detect_one_class_svm(
     kernel: str = "rbf",
     *,
     train_fraction: float = 0.15,
+    n_ajuste: int | None = None,
+    svm_max_treino: int | None = None,
 ) -> pd.DataFrame:
     """One-Class SVM (SVDD).
 
@@ -957,17 +996,37 @@ def detect_one_class_svm(
     decisão passa a ser o quantil de `contamination` sobre os escores de
     ajuste (antes usava o `svm.predict` in-sample).
     Referência Chandola: Seção 6 — Métodos Baseados em Classificação (SVDD).
+
+    `svm_max_treino`: o solver SMO do libsvm (`sklearn.svm.OneClassSVM`,
+    kernel RBF) escala muito pior que quadrático com o tamanho do treino em
+    dados reais (medido: 128 mil pontos ~48s; uma série do UCR Anomaly
+    Archive com ~190 mil pontos de ajuste levou mais de 12h) — inviável em
+    séries com segmento de ajuste muito maior que o teto histórico do NAB
+    (~750 pontos, onde isso nunca foi um problema). Quando dado e menor que
+    `n_ajuste`, a SVM treina numa subamostra de `svm_max_treino` pontos
+    igualmente espaçados dentro do segmento de ajuste (preserva cobertura
+    temporal, sem viés de posição) em vez do segmento inteiro; a pontuação
+    (`score_samples`) e a decisão por quantil continuam sobre o segmento de
+    ajuste completo — só o `fit` é subamostrado. `None` (default) preserva o
+    comportamento histórico (usado pelo NAB, onde nunca é o fator limitante).
     """
     _validate_value_column(dataframe, value_column)
     if not 0 < contamination < 1:
         raise ValueError("contamination deve estar entre 0 e 1.")
     result = dataframe.copy()
     values = result[[value_column]].to_numpy(dtype=float)
-    n_ajuste = _comprimento_ajuste(len(values), train_fraction)
+    if n_ajuste is None:
+        n_ajuste = _comprimento_ajuste(len(values), train_fraction)
     _validar_segmento_ajuste(n_ajuste, 4, "ajustar a One-Class SVM")
 
+    if svm_max_treino is not None and n_ajuste > svm_max_treino:
+        indices_treino = np.linspace(0, n_ajuste - 1, svm_max_treino).astype(int)
+        treino = values[indices_treino]
+    else:
+        treino = values[:n_ajuste]
+
     svm = OneClassSVM(nu=contamination, kernel=kernel, gamma="scale")
-    svm.fit(values[:n_ajuste])
+    svm.fit(treino)
     scores = -svm.score_samples(values)  # maior = mais anômalo
 
     result["score_svm"] = scores
@@ -985,6 +1044,7 @@ def detect_isolation_forest(
     random_state: int = 42,
     *,
     train_fraction: float = 0.15,
+    n_ajuste: int | None = None,
 ) -> pd.DataFrame:
     """Isolation Forest.
 
@@ -1000,7 +1060,8 @@ def detect_isolation_forest(
         raise ValueError("contamination deve estar entre 0 e 1.")
     result = dataframe.copy()
     values = result[[value_column]].to_numpy(dtype=float)
-    n_ajuste = _comprimento_ajuste(len(values), train_fraction)
+    if n_ajuste is None:
+        n_ajuste = _comprimento_ajuste(len(values), train_fraction)
     _validar_segmento_ajuste(n_ajuste, 4, "ajustar a Isolation Forest")
 
     iso = IsolationForest(

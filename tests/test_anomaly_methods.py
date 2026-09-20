@@ -265,3 +265,47 @@ def test_arima_rejects_invalid_contamination():
     series = pd.DataFrame({"value": list(range(20))})
     with pytest.raises(ValueError, match="contamination"):
         detect_arima(series, "value", contamination=1.5)
+
+
+# ── One-Class SVM: svm_max_treino ───────────────────────────────────────────────
+
+
+def test_one_class_svm_max_treino_none_preserva_comportamento_historico():
+    # svm_max_treino=None (default) tem que dar o resultado idêntico ao
+    # comportamento anterior à correção -- regressão de compatibilidade.
+    rng = np.random.default_rng(0)
+    values = rng.standard_normal(300)
+    df = pd.DataFrame({"value": values})
+
+    sem_parametro = detect_one_class_svm(df, "value", n_ajuste=100)
+    com_none = detect_one_class_svm(df, "value", n_ajuste=100, svm_max_treino=None)
+
+    pd.testing.assert_series_equal(sem_parametro["score_svm"], com_none["score_svm"])
+    pd.testing.assert_series_equal(sem_parametro["anomalia_svm"], com_none["anomalia_svm"])
+
+
+def test_one_class_svm_max_treino_subamostra_quando_ajuste_e_maior():
+    # n_ajuste (200) > svm_max_treino (50): o fit usa só 50 pontos
+    # (subamostra igualmente espaçada), mas score/decisão continuam para
+    # a série inteira -- shape inalterado, sem erro.
+    rng = np.random.default_rng(1)
+    values = rng.standard_normal(500)
+    df = pd.DataFrame({"value": values})
+
+    resultado = detect_one_class_svm(df, "value", n_ajuste=200, svm_max_treino=50)
+
+    assert len(resultado["score_svm"]) == 500
+    assert resultado["anomalia_svm"].dtype == bool
+
+
+def test_one_class_svm_max_treino_nao_afeta_quando_ajuste_e_menor():
+    # n_ajuste (50) <= svm_max_treino (200): nada pra subamostrar, resultado
+    # idêntico a não passar o parâmetro.
+    rng = np.random.default_rng(2)
+    values = rng.standard_normal(200)
+    df = pd.DataFrame({"value": values})
+
+    sem_parametro = detect_one_class_svm(df, "value", n_ajuste=50)
+    com_cap_maior = detect_one_class_svm(df, "value", n_ajuste=50, svm_max_treino=200)
+
+    pd.testing.assert_series_equal(sem_parametro["score_svm"], com_cap_maior["score_svm"])

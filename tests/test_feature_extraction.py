@@ -72,3 +72,19 @@ def test_extrair_caracteristicas_reporta_taxa_de_anomalia_rotulada():
     resultado = extrair_caracteristicas(serie)
 
     assert resultado.taxa_anomalia_rotulada == pytest.approx(12 / 120)
+
+
+def test_extrair_caracteristicas_adf_maxlag_pula_busca_por_aic():
+    # adf_maxlag=None (default) usa autolag="AIC" (busca); adf_maxlag=N usa
+    # defasagem fixa (autolag=None) -- mais barato em séries grandes (UCR),
+    # sem exigir o comportamento histórico do NAB (default preservado).
+    serie = _serie_diaria(n_dias=10, pontos_por_dia=24)
+
+    com_busca = extrair_caracteristicas(serie)
+    com_defasagem_fixa = extrair_caracteristicas(serie, adf_maxlag=5)
+
+    assert not np.isnan(com_busca.adf_pvalor)
+    assert not np.isnan(com_defasagem_fixa.adf_pvalor)
+    # Não precisa dar o mesmo p-valor (defasagem diferente) -- só confirma
+    # que o caminho alternativo roda e devolve um resultado válido.
+    assert 0.0 <= com_defasagem_fixa.adf_pvalor <= 1.0

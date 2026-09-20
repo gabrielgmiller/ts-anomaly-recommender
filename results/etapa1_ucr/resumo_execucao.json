@@ -1,0 +1,1057 @@
+{
+  "data": "2026-09-20T20:41:48+00:00",
+  "fonte": "UCR Time Series Anomaly Archive",
+  "n_series": 250,
+  "n_series_ok": 250,
+  "n_series_retomadas": 239,
+  "n_metodos": 19,
+  "formas_limiar": [
+    "rigido",
+    "adaptativo",
+    "fuzzy"
+  ],
+  "contamination": 0.01,
+  "n_ajuste": "fim_treino embutido no nome do arquivo original (por série)",
+  "svm_max_treino": 5000,
+  "perfil": "standard",
+  "tempo_total_s": 13909.2,
+  "tempo_medio_por_serie_s": 55.6,
+  "n_linhas_nab_scores": 14250,
+  "n_falhas": 171,
+  "falhas": [
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "zscore",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "zscore",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "zscore",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "mahalanobis",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "mahalanobis",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "mahalanobis",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "gmm",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "gmm",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "gmm",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "regressao",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "regressao",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "regressao",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "iqr",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "iqr",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "iqr",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "histogram",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "histogram",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "histogram",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "kde",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "kde",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "kde",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "media_movel",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "media_movel",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "media_movel",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "cusum",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "cusum",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "cusum",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "grubbs",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "grubbs",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "grubbs",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "arima",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "arima",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "arima",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "knn",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "knn",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "knn",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "lof",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "lof",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "lof",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "kmeans",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "kmeans",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "kmeans",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "cblof",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "cblof",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "cblof",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "svm",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "svm",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "svm",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "isolation_forest",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "isolation_forest",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "isolation_forest",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "pca",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "pca",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "pca",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "autoencoder",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "autoencoder",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "079_DISTORTEDresperation2",
+      "metodo": "autoencoder",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "zscore",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "zscore",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "zscore",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "mahalanobis",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "mahalanobis",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "mahalanobis",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "gmm",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "gmm",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "gmm",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "regressao",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "regressao",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "regressao",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "iqr",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "iqr",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "iqr",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "histogram",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "histogram",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "histogram",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "kde",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "kde",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "kde",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "media_movel",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "media_movel",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "media_movel",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "cusum",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "cusum",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "cusum",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "grubbs",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "grubbs",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "grubbs",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "arima",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "arima",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "arima",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "knn",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "knn",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "knn",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "lof",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "lof",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "lof",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "kmeans",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "kmeans",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "kmeans",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "cblof",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "cblof",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "cblof",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "svm",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "svm",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "svm",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "isolation_forest",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "isolation_forest",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "isolation_forest",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "pca",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "pca",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "pca",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "autoencoder",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "autoencoder",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "108_NOISEresperation2",
+      "metodo": "autoencoder",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "zscore",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "zscore",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "zscore",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "mahalanobis",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "mahalanobis",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "mahalanobis",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "gmm",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "gmm",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "gmm",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "regressao",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "regressao",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "regressao",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "iqr",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "iqr",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "iqr",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "histogram",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "histogram",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "histogram",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "kde",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "kde",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "kde",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "media_movel",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "media_movel",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "media_movel",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "cusum",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "cusum",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "cusum",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "grubbs",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "grubbs",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "grubbs",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "arima",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "arima",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "arima",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "knn",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "knn",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "knn",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "lof",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "lof",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "lof",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "kmeans",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "kmeans",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "kmeans",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "cblof",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "cblof",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "cblof",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "svm",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "svm",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "svm",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "isolation_forest",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "isolation_forest",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "isolation_forest",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "pca",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "pca",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "pca",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "autoencoder",
+      "etapa": "nab_score:rigido",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "autoencoder",
+      "etapa": "nab_score:adaptativo",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    },
+    {
+      "serie": "187_resperation2",
+      "metodo": "autoencoder",
+      "etapa": "nab_score:fuzzy",
+      "motivo": "nab_score: ZeroDivisionError: float division by zero"
+    }
+  ],
+  "versoes": {
+    "python": "3.13.0",
+    "numpy": "2.5.3",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "statsmodels": "0.14.6"
+  }
+}

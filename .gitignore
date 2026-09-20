@@ -7,3 +7,11 @@ __pycache__/
 .coverage
 htmlcov/
 .DS_Store
+
+# Derivados do UCR Anomaly Archive (regeneráveis via prepare_ucr_dataset.py
+# + run_etapa1_ucr.py a partir de data/ucr_anomaly_archive/, já commitado) —
+# ~3.2GB, grande demais pro git. As séries brutas ficam versionadas; os
+# resumos pequenos de results/etapa1_ucr/ (nab_scores.csv, vencedores.csv,
+# resumo_execucao.json) continuam versionados normalmente.
+data/processed_ucr/
+results/etapa1_ucr/deteccoes/
