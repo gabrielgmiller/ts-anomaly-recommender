@@ -72,8 +72,16 @@ reais do NAB.
 - **Comparação estatística Friedman + post-hoc Nemenyi executada**
   (`comparar_metodos.py` → `results/etapa1/comparacao_estatistica/`) — Fase
   C concluída. Ver seção "Comparação estatística (Fase C)" abaixo.
+- **UCR Time Series Anomaly Archive integrado ao pipeline** (decisão
+  tomada: integração completa, não só validação secundária) — as 250
+  séries processadas (`prepare_ucr_dataset.py`, `build_features_table_ucr.py`,
+  `run_etapa1_ucr.py`), Etapa 1 e Fase C completas em
+  `results/etapa1_ucr/`. Ver seção "UCR Time Series Anomaly Archive"
+  abaixo.
 - **Ainda falta**: selecionar os finalistas e treinar o meta-aprendiz
-  ("out/26").
+  ("out/26"), agora combinando NAB + UCR — falta decidir como tratar
+  `forca_tendencia`/`forca_sazonalidade` (sempre `NaN` no UCR, ver seção
+  do UCR).
 - Dependências: **`statsmodels`** (ARIMA e `feature_extraction.py`) e
   **`scikit-learn`** (já usado nos demais métodos; `MLPRegressor` do
   autoencoder não adiciona pacote novo), ambas já em `requirements.txt`.
@@ -108,7 +116,8 @@ notebooks/
 
 tests/                       # suíte pytest (data_loader, anomaly_methods, evaluation, integration,
                               # dataset_preparation, feature_extraction, nab_score, thresholding, etapa1,
-                              # consistencia_limiarizacao, pontuar_limiarizacao, comparacao_estatistica)
+                              # consistencia_limiarizacao, pontuar_limiarizacao, comparacao_estatistica,
+                              # ucr_loader, prepare_ucr_dataset, run_etapa1_ucr)
 main.py                      # roda o experimento didático (série sintética)
 run_real_experiment.py       # roda UMA série real do NAB (via src/detection_pipeline.py) + métricas F1
                               # ponto a ponto; para a métrica alvo (NAB Score) em escala, ver run_etapa1.py
@@ -118,6 +127,9 @@ build_features_table.py      # roda feature_extraction.py sobre as 24 séries ->
 run_etapa1.py                # Etapa 1: os 19 métodos × as 24 séries, pontuados por NAB Score (formas rígido + adaptativo) -> results/etapa1/
 pontuar_limiarizacao.py      # Fase B.2: pontua a forma "fuzzy" a partir de results/etapa1/deteccoes/ (sem re-rodar detector); anexa a nab_scores.csv
 comparar_metodos.py          # Fase C: Friedman + post-hoc Nemenyi entre os 19 métodos, por forma de limiarização -> results/etapa1/comparacao_estatistica/
+prepare_ucr_dataset.py       # equivalente UCR de prepare_nab_dataset.py -> data/processed_ucr/ (ver seção "UCR Time Series Anomaly Archive")
+build_features_table_ucr.py  # equivalente UCR de build_features_table.py -> meta_features_ucr.csv
+run_etapa1_ucr.py            # equivalente UCR de run_etapa1.py (retomável) -> results/etapa1_ucr/
 ```
 
 ## Como preparar e executar
@@ -326,6 +338,91 @@ topo sob a forma fuzzy.
 
 Depende de **`scikit-posthocs`** (novo em `requirements.txt`; traz
 `seaborn` como dependência transitiva, usado internamente pela biblioteca).
+
+## UCR Time Series Anomaly Archive
+
+Pipeline paralelo ao do NAB (mesmos 19 métodos, mesmo NAB Score, mesmas 3
+formas de limiarização), aplicado às 250 séries do UCR Anomaly Archive
+(`data/ucr_anomaly_archive/`, incluindo o PDF de Wu & Keogh, "Current Time
+Series Anomaly Detection Benchmarks are Flawed", que motivou a criação
+desse arquivo — cada série tem uma única janela de anomalia, curada, e um
+corte treino/teste explícito, evitando os problemas de rotulagem do NAB).
+Decisão registrada: **integração completa** ao pipeline (não só validação
+secundária), com o segmento de ajuste vindo do **corte do próprio arquivo
+UCR** (`fim_treino` embutido no nome, não a fórmula `0.15/750` do NAB).
+
+Formato do UCR (bem diferente do NAB): um arquivo `.txt` por série, uma
+coluna de valores sem cabeçalho, sem timestamp — `<indice>_UCR_Anomaly_
+<nome>_<fim_treino>_<inicio_anomalia>_<fim_anomalia>.txt`. `src/ucr_loader.py`
+faz o parsing e sintetiza timestamps só para reaproveitar `add_window_labels`
+(mesmo mecanismo de janela do NAB) — a frequência sintética é `"ms"`
+(1 milissegundo/ponto), não algo maior, para não estourar o intervalo
+representável por `datetime64[ns]` nas séries de até ~900 mil pontos.
+
+```bash
+python prepare_ucr_dataset.py        # -> data/processed_ucr/ (não versionado, ver .gitignore)
+python build_features_table_ucr.py   # -> data/processed_ucr/meta_features_ucr.csv
+python run_etapa1_ucr.py             # -> results/etapa1_ucr/ (retomável, ver abaixo)
+python comparar_metodos.py --nab-scores results/etapa1_ucr/nab_scores_validas.csv \
+  --saida results/etapa1_ucr/comparacao_estatistica
+```
+
+**Duas correções em `src/` foram necessárias** (série real de até ~900 mil
+pontos, segmento de ajuste de até 250 mil — muito maior que qualquer coisa
+que o NAB produz), ambas com teste de regressão e comportamento default
+inalterado para o NAB:
+
+- **Teto de `comprimento_ajuste`** (`min(train_fraction·n, train_fraction·5000)`,
+  pensado para as ~20 mil observações do NAB): os 15 métodos que calibram
+  no ajuste ganharam um parâmetro `n_ajuste` explícito (`src/anomaly_methods.py`,
+  `src/detection_pipeline.py`) que sobrepõe `train_fraction` e bypassa esse
+  teto — sem ele, o segmento de ajuste do UCR ficaria travado em ~750
+  pontos mesmo quando o arquivo garante um trecho livre de anomalia muito
+  maior.
+- **`detect_one_class_svm` inviável em treinos grandes**: o solver RBF do
+  libsvm (`sklearn.svm.OneClassSVM`) escala muito pior que quadrático em
+  dados reais — uma série do UCR com ~190 mil pontos de ajuste levou
+  **12h37min** nesse único método antes da correção. `svm_max_treino`
+  (novo parâmetro, default `5000` em `run_etapa1_ucr.py`) treina numa
+  subamostra igualmente espaçada do segmento de ajuste em vez do segmento
+  inteiro — a mesma série passou a levar **53 minutos** (a etapa inteira,
+  os 19 métodos, não só a SVM).
+- Também ajustado (sem exigir mudança em `src/`): `feature_extraction.py`
+  ganhou `adf_maxlag` (defasagem fixa pro teste ADF, em vez da busca
+  `autolag="AIC"`) — a busca padrão levava ~60s/~12GB de RAM por série de
+  900 mil pontos mesmo limitada a 50 defasagens; `build_features_table_ucr.py`
+  usa `adf_maxlag=20` (~0.8s/~0.8GB).
+
+**`run_etapa1_ucr.py` é retomável** (`retomar=True`, default): se
+`deteccoes/<slug>.csv.gz` já existir de uma rodada anterior (ex.:
+interrompida por um problema como o da SVM acima), pontua a partir dele em
+vez de re-rodar os detectores — só séries novas são (re)processadas. Usado
+na prática: a correção da SVM foi feita a meio de uma rodada de 250
+séries; retomar preservou as ~6h já gastas nas primeiras 239.
+
+**Resultado obtido**: 250/250 séries processadas, 0 falha de execução —
+3 séries (`resperation2`, em 3 variantes: `DISTORTED`/`NOISE`/original)
+têm janela de anomalia de **1 único ponto**, o que causa `ZeroDivisionError`
+no NAB Score (código vendorizado do NAB, `src/vendor/nab_sweeper.py`) — um
+caso degenerado da própria janela, documentado, sem interromper as demais
+(171 de 14250 linhas em `nab_scores.csv` ficam com `erro` preenchido;
+`nab_scores_validas.csv` é a mesma tabela sem essas 3 séries, usada pela
+Fase C). Fase C repete o padrão do NAB: `grubbs`/`zscore` lideram sob
+limiar rígido, `iqr` domina sob fuzzy (ver
+`results/etapa1_ucr/comparacao_estatistica/RESULTADOS.md`) — evidência de
+que a leitura da Fase C no NAB não é um artefato só daquela base.
+
+`forca_tendencia`/`forca_sazonalidade` saem sempre `NaN` em
+`meta_features_ucr.csv`: o UCR não tem taxa de amostragem real (timestamps
+são sintéticos), então a hipótese de sazonalidade diária de
+`feature_extraction.inferir_periodo_sazonal` não se aplica — pendência a
+decidir antes de treinar o meta-aprendiz combinando NAB + UCR (imputar,
+descartar as 2 colunas, ou usar `origem` como feature).
+
+Dados grandes e regeneráveis (`data/processed_ucr/`,
+`results/etapa1_ucr/deteccoes/`, ~3.2GB) ficam fora do git (`.gitignore`) —
+regenerados a partir de `data/ucr_anomaly_archive/` (já versionado) com os
+comandos acima.
 
 ## NAB Score (métrica alvo do meta-rótulo)
 
