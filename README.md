@@ -78,10 +78,9 @@ reais do NAB.
   `run_etapa1_ucr.py`), Etapa 1 e Fase C completas em
   `results/etapa1_ucr/`. Ver seção "UCR Time Series Anomaly Archive"
   abaixo.
-- **Ainda falta**: selecionar os finalistas e treinar o meta-aprendiz
-  ("out/26"), agora combinando NAB + UCR — falta decidir como tratar
-  `forca_tendencia`/`forca_sazonalidade` (sempre `NaN` no UCR, ver seção
-  do UCR).
+- **Meta-aprendiz treinado e validado** (`treinar_meta_aprendiz.py`,
+  `HistGradientBoostingClassifier`, NAB+UCR combinados, leave-one-series-out)
+  — "out/26" concluído. Ver seção "Meta-aprendiz" abaixo.
 - Dependências: **`statsmodels`** (ARIMA e `feature_extraction.py`) e
   **`scikit-learn`** (já usado nos demais métodos; `MLPRegressor` do
   autoencoder não adiciona pacote novo), ambas já em `requirements.txt`.
@@ -117,7 +116,7 @@ notebooks/
 tests/                       # suíte pytest (data_loader, anomaly_methods, evaluation, integration,
                               # dataset_preparation, feature_extraction, nab_score, thresholding, etapa1,
                               # consistencia_limiarizacao, pontuar_limiarizacao, comparacao_estatistica,
-                              # ucr_loader, prepare_ucr_dataset, run_etapa1_ucr)
+                              # ucr_loader, prepare_ucr_dataset, run_etapa1_ucr, treinar_meta_aprendiz)
 main.py                      # roda o experimento didático (série sintética)
 run_real_experiment.py       # roda UMA série real do NAB (via src/detection_pipeline.py) + métricas F1
                               # ponto a ponto; para a métrica alvo (NAB Score) em escala, ver run_etapa1.py
@@ -130,6 +129,7 @@ comparar_metodos.py          # Fase C: Friedman + post-hoc Nemenyi entre os 19 m
 prepare_ucr_dataset.py       # equivalente UCR de prepare_nab_dataset.py -> data/processed_ucr/ (ver seção "UCR Time Series Anomaly Archive")
 build_features_table_ucr.py  # equivalente UCR de build_features_table.py -> meta_features_ucr.csv
 run_etapa1_ucr.py            # equivalente UCR de run_etapa1.py (retomável) -> results/etapa1_ucr/
+treinar_meta_aprendiz.py     # treina/valida o meta-aprendiz (NAB+UCR, LOSO) -> results/meta_aprendiz/
 ```
 
 ## Como preparar e executar
@@ -586,6 +586,45 @@ Ambos validados nas 24 séries processadas (`data/processed/*.csv`),
 incluindo a maior (~22,7 mil pontos): tempo de execução da ordem de
 segundos por série, sem gargalo para a Etapa 1.
 
+## Meta-aprendiz
+
+`treinar_meta_aprendiz.py` treina e valida o recomendador de método —
+o objetivo central do projeto (ver "Objetivo do projeto" no topo deste
+arquivo): dado o vetor de características de uma série (`meta_features.csv`),
+prever qual dos 19 métodos tende a vencer.
+
+- **Dados**: combina `data/processed/meta_features.csv` (NAB, 24 séries)
+  e `data/processed_ucr/meta_features_ucr.csv` (UCR, 247 séries válidas)
+  = 271 séries, com uma coluna `origem_ucr` (0/1). `forca_tendencia`/
+  `forca_sazonalidade` são `NaN` em toda linha do UCR (sem taxa de
+  amostragem real) — usadas como estão (`HistGradientBoostingClassifier`
+  aceita `NaN` nativamente), sem imputar nem descartar. Decisão registrada:
+  "pipeline generalista", em vez de tratamento por origem.
+- **Um modelo por forma de limiarização** (rígido/adaptativo/fuzzy) — a
+  Fase C já mostrou que o vencedor muda bastante entre as 3. Sem pré-filtro
+  de finalistas: todos os 19 métodos são classes possíveis (decisão
+  registrada: deixar o LOSO mostrar quais nunca são previstos, em vez de
+  um corte a priori no rank médio da Fase C).
+- **Validação por leave-one-series-out** (271 treinos por forma) — a
+  métrica realista pra "qual método recomendar numa série nova".
+
+```bash
+python treinar_meta_aprendiz.py
+```
+
+Saída em `results/meta_aprendiz/<forma>/`: `relatorio_classificacao.json`
+(precision/recall/f1 por método), `matriz_confusao.csv`,
+`importancia_features.csv` (permutation importance) e `resumo.json`
+(acurácia LOSO, métodos nunca previstos). Resumo interpretado em
+`results/meta_aprendiz/RESULTADOS.md`.
+
+**Resultado obtido**: acurácia LOSO de 69.4% (rígido), 73.1% (adaptativo)
+e 78.6% (fuzzy) — bem acima do acaso (~6-8% com 12-17 classes possíveis).
+`acf1`, `ruido_desvio_padrao` e `adf_estatistica` dominam a importância
+das características nas 3 formas; `origem_ucr` tem importância **zero**
+nas 3 — evidência de que o modelo generaliza entre NAB e UCR a partir das
+características da série, não de um atalho ligado à base de origem.
+
 ## Testes automatizados
 
 ```bash
@@ -601,9 +640,10 @@ experimentais válidos para o TCC.
 ## Relação com o TCC
 
 Este repositório é a base experimental do trabalho: padroniza a execução dos
-métodos de detecção, registra scores e decisões, e (em construção) vai gerar
-a tabela série×método×score sobre as 24 séries selecionadas do NAB, cruzá-la
-com `meta_features.csv`, e treinar o meta-learner que recomenda o melhor
-método por característica. Escopo fechado: séries univariadas, anomalias
-pontuais/contextuais, sem deep learning pesado, 100% baseado no benchmark
-público NAB.
+métodos de detecção, registra scores e decisões, gera a tabela
+série×método×score (NAB + UCR, 271 séries no total) cruzada com
+`meta_features.csv`/`meta_features_ucr.csv`, e treina o meta-learner
+(`treinar_meta_aprendiz.py`) que recomenda o melhor método por
+característica — objetivo central do projeto, concluído. Escopo: séries
+univariadas, anomalias pontuais/contextuais, sem deep learning pesado,
+baseado nos benchmarks públicos NAB e UCR Time Series Anomaly Archive.

@@ -1,0 +1,10 @@
+{
+  "forma_limiar": "rigido",
+  "n_series": 271,
+  "n_metodos_distintos_vencedores": 17,
+  "acuracia_loso": 0.6937269372693727,
+  "metodos_nunca_previstos": [
+    "isolation_forest",
+    "kmeans"
+  ]
+}

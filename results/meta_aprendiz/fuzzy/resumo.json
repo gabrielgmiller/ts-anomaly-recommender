@@ -1,0 +1,9 @@
+{
+  "forma_limiar": "fuzzy",
+  "n_series": 271,
+  "n_metodos_distintos_vencedores": 13,
+  "acuracia_loso": 0.7859778597785978,
+  "metodos_nunca_previstos": [
+    "media_movel"
+  ]
+}

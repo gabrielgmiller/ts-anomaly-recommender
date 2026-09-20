@@ -1,0 +1,11 @@
+{
+  "forma_limiar": "adaptativo",
+  "n_series": 271,
+  "n_metodos_distintos_vencedores": 12,
+  "acuracia_loso": 0.7306273062730627,
+  "metodos_nunca_previstos": [
+    "cblof",
+    "cusum",
+    "kmeans"
+  ]
+}

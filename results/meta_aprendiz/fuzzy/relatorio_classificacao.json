@@ -1,0 +1,93 @@
+{
+  "arima": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 1.0
+  },
+  "autoencoder": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 1.0
+  },
+  "cblof": {
+    "precision": 0.6923076923076923,
+    "recall": 0.6,
+    "f1-score": 0.6428571428571429,
+    "support": 15.0
+  },
+  "cusum": {
+    "precision": 0.5,
+    "recall": 0.25,
+    "f1-score": 0.3333333333333333,
+    "support": 4.0
+  },
+  "histogram": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 1.0
+  },
+  "iqr": {
+    "precision": 0.8743455497382199,
+    "recall": 0.9175824175824175,
+    "f1-score": 0.8954423592493298,
+    "support": 182.0
+  },
+  "knn": {
+    "precision": 0.5957446808510638,
+    "recall": 0.6666666666666666,
+    "f1-score": 0.6292134831460674,
+    "support": 42.0
+  },
+  "lof": {
+    "precision": 0.42857142857142855,
+    "recall": 0.3333333333333333,
+    "f1-score": 0.375,
+    "support": 9.0
+  },
+  "mahalanobis": {
+    "precision": 1.0,
+    "recall": 0.5,
+    "f1-score": 0.6666666666666666,
+    "support": 6.0
+  },
+  "media_movel": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 2.0
+  },
+  "pca": {
+    "precision": 1.0,
+    "recall": 0.6666666666666666,
+    "f1-score": 0.8,
+    "support": 3.0
+  },
+  "svm": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 3.0
+  },
+  "zscore": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 2.0
+  },
+  "accuracy": 0.7859778597785978,
+  "macro avg": {
+    "precision": 0.3916130270360311,
+    "recall": 0.30263454494223724,
+    "f1-score": 0.33403946040404153,
+    "support": 271.0
+  },
+  "weighted avg": {
+    "precision": 0.7726713095566751,
+    "recall": 0.7859778597785978,
+    "f1-score": 0.775456332663112,
+    "support": 271.0
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "formas": [
+    {
+      "forma_limiar": "rigido",
+      "n_series": 271,
+      "n_metodos_distintos_vencedores": 17,
+      "acuracia_loso": 0.6937269372693727,
+      "metodos_nunca_previstos": [
+        "isolation_forest",
+        "kmeans"
+      ]
+    },
+    {
+      "forma_limiar": "adaptativo",
+      "n_series": 271,
+      "n_metodos_distintos_vencedores": 12,
+      "acuracia_loso": 0.7306273062730627,
+      "metodos_nunca_previstos": [
+        "cblof",
+        "cusum",
+        "kmeans"
+      ]
+    },
+    {
+      "forma_limiar": "fuzzy",
+      "n_series": 271,
+      "n_metodos_distintos_vencedores": 13,
+      "acuracia_loso": 0.7859778597785978,
+      "metodos_nunca_previstos": [
+        "media_movel"
+      ]
+    }
+  ]
+}

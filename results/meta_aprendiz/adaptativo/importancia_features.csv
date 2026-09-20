@@ -1,0 +1,11 @@
+feature,importancia_media,importancia_desvio
+acf1,0.4289667896678967,0.03401795765567268
+ruido_desvio_padrao,0.2452029520295203,0.018467703859376003
+adf_estatistica,0.1428044280442804,0.014152626502409671
+n_observacoes,0.11881918819188195,0.015811280653600393
+taxa_anomalia_rotulada,0.00756457564575645,0.00459035251093164
+forca_tendencia,0.0,0.0
+forca_sazonalidade,0.0,0.0
+adf_pvalor,0.0,0.0
+estacionaria,0.0,0.0
+origem_ucr,0.0,0.0
