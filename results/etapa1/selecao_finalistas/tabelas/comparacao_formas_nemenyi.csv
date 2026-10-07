@@ -1,0 +1,4 @@
+forma_limiar,rigido,adaptativo,fuzzy
+rigido,1.0,0.0,0.0
+adaptativo,0.0,1.0,5.208056208516609e-13
+fuzzy,0.0,5.208056208516609e-13,1.0

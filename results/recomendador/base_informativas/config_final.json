@@ -1,0 +1,40 @@
+{
+  "base": "informativas",
+  "k_vizinhos": 15,
+  "peso": "uniforme",
+  "n_series_base": 68,
+  "regret_medio_top6_loso": 14.60421301694368,
+  "regret_medio_top1_loso": 38.578842854046805,
+  "frequencia_config_nos_folds": [
+    {
+      "k": 15,
+      "peso": "uniforme",
+      "n": 276
+    },
+    {
+      "k": 20,
+      "peso": "uniforme",
+      "n": 15
+    },
+    {
+      "k": 5,
+      "peso": "distancia",
+      "n": 3
+    },
+    {
+      "k": 5,
+      "peso": "uniforme",
+      "n": 2
+    },
+    {
+      "k": 20,
+      "peso": "distancia",
+      "n": 2
+    },
+    {
+      "k": 10,
+      "peso": "distancia",
+      "n": 1
+    }
+  ]
+}

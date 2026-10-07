@@ -1,0 +1,7 @@
+metodo,forma_limiar,familia,rank_medio,score_mediano,resgatado
+grubbs,rigido,estatisticos,3.9791666666666665,31.32484021938182,False
+regressao,rigido,previsao_residuos,12.0625,-135.57491254289872,True
+isolation_forest,rigido,fronteira_isolamento,9.25,-63.35046522642809,False
+mahalanobis,rigido,estatisticos,11.854166666666666,-113.67381217476054,True
+kmeans,rigido,agrupamento,9.3125,-27.98207062714098,False
+knn,rigido,proximidade_densidade,7.8125,-7.176718423297146,False

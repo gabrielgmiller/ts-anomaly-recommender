@@ -1,0 +1,20 @@
+{
+  "base": "todas",
+  "k_vizinhos": 7,
+  "peso": "uniforme",
+  "n_series_base": 299,
+  "regret_medio_top6_loso": 3.331397276006762,
+  "regret_medio_top1_loso": 10.357229717173515,
+  "frequencia_config_nos_folds": [
+    {
+      "k": 7,
+      "peso": "uniforme",
+      "n": 293
+    },
+    {
+      "k": 7,
+      "peso": "distancia",
+      "n": 6
+    }
+  ]
+}

@@ -171,3 +171,112 @@ def extrair_caracteristicas(
         taxa_anomalia_rotulada=taxa_anomalia,
         aviso=aviso,
     )
+
+# ---------------------------------------------------------------------------
+# Perfil para o recomendador por similaridade (Fase D)
+# ---------------------------------------------------------------------------
+
+COLUNAS_PERFIL = [
+    "log10_n",
+    "acf1",
+    "acf10",
+    "acf1_diferencas",
+    "aspereza",
+    "assimetria",
+    "curtose",
+    "frac_atipicos_robustos",
+    "razao_valores_unicos",
+    "frac_moda",
+    "r2_tendencia_linear",
+    "mudanca_nivel",
+    "entropia_espectral",
+    "pico_espectral",
+    "variabilidade_desvio_local",
+    "adf_estatistica",
+]
+
+
+def _autocorrelacao(v: np.ndarray, lag: int) -> float:
+    if len(v) <= lag + 1:
+        return 0.0
+    c = v - v.mean()
+    den = float(np.dot(c, c))
+    return float(np.dot(c[:-lag], c[lag:]) / den) if den > 0 else 0.0
+
+
+def extrair_perfil(valores, adf_maxlag: int = 20) -> dict:
+    """Perfil estatistico de UMA serie para o recomendador por similaridade.
+
+    Diferente de `extrair_caracteristicas`: (i) nao usa rotulo nenhum (nada
+    de taxa de anomalia rotulada -- uma serie nova nao tem rotulo); (ii) todas
+    as medidas sao invariantes a escala/deslocamento (calculadas sobre a serie
+    z-normalizada), para que series de bases diferentes (NAB, UCR, ...) sejam
+    comparaveis por distancia; (iii) nao depende de timestamp nem de STL
+    (rapido, ~1 s nas series de 900 mil pontos). Valores nao finitos sao
+    descartados; serie constante devolve perfil "degenerado" (zeros/uns),
+    sem NaN.
+    """
+    from scipy import signal
+    from scipy import stats as st
+
+    x = np.asarray(valores, dtype=float)
+    x = x[np.isfinite(x)]
+    n = len(x)
+    if n < 3:
+        raise ValueError(f"serie curta demais para extrair perfil (n={n})")
+    desvio = x.std()
+    z = (x - x.mean()) / desvio if desvio > 0 else np.zeros(n)
+    d = np.diff(z)
+
+    mediana = np.median(z)
+    mad = 1.4826 * np.median(np.abs(z - mediana))
+    escala_robusta = mad if mad > 0 else (z.std() if z.std() > 0 else 1.0)
+    _, contagens = np.unique(x, return_counts=True)
+
+    t = np.arange(n, dtype=float)
+    r = np.corrcoef(t, z)[0, 1] if desvio > 0 else 0.0
+
+    if desvio > 0:
+        _, potencia = signal.welch(z, nperseg=min(n, 1024))
+        p = potencia[1:]
+        total = p.sum()
+        if total > 0 and len(p) > 1:
+            pn = p / total
+            entropia = float(-(pn[pn > 0] * np.log(pn[pn > 0])).sum() / np.log(len(pn)))
+            pico = float(pn.max())
+        else:
+            entropia, pico = 0.0, 1.0
+    else:
+        entropia, pico = 0.0, 1.0
+
+    janela = max(10, n // 100)
+    desvio_local = pd.Series(z).rolling(janela, min_periods=janela).std().dropna()
+    media_dl = desvio_local.mean()
+    var_dl = float(desvio_local.std() / media_dl) if len(desvio_local) > 1 and media_dl > 0 else 0.0
+
+    adf_stat = 0.0
+    if desvio > 0 and n > adf_maxlag + 10:
+        try:
+            adf_stat = float(adfuller(z, maxlag=adf_maxlag, autolag=None)[0])
+        except (ValueError, np.linalg.LinAlgError):
+            adf_stat = 0.0
+
+    perfil = {
+        "log10_n": float(np.log10(n)),
+        "acf1": _autocorrelacao(z, 1),
+        "acf10": _autocorrelacao(z, 10),
+        "acf1_diferencas": _autocorrelacao(d, 1),
+        "aspereza": float(d.std()) if desvio > 0 else 0.0,
+        "assimetria": float(st.skew(z)) if desvio > 0 else 0.0,
+        "curtose": float(st.kurtosis(z)) if desvio > 0 else 0.0,
+        "frac_atipicos_robustos": float((np.abs(z - mediana) / escala_robusta > 3).mean()),
+        "razao_valores_unicos": float(len(contagens) / n),
+        "frac_moda": float(contagens.max() / n),
+        "r2_tendencia_linear": float(r**2) if np.isfinite(r) else 0.0,
+        "mudanca_nivel": float(abs(z[n // 2 :].mean() - z[: n // 2].mean())),
+        "entropia_espectral": entropia,
+        "pico_espectral": pico,
+        "variabilidade_desvio_local": var_dl if np.isfinite(var_dl) else 0.0,
+        "adf_estatistica": adf_stat,
+    }
+    return {k: (v if np.isfinite(v) else 0.0) for k, v in perfil.items()}

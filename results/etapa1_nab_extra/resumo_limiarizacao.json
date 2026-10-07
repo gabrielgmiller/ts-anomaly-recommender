@@ -1,0 +1,61 @@
+{
+  "data": "2026-10-01T01:54:20+00:00",
+  "forma_limiar": "fuzzy",
+  "n_series": 28,
+  "n_metodos": 19,
+  "n_linhas_novas": 532,
+  "n_linhas_nab_scores_total": 1596,
+  "n_erros": 0,
+  "parametros_fuzzy": {
+    "percentil_baixo": 70.0,
+    "percentil_alto": 95.0,
+    "corte_defuzzificacao": 0.5,
+    "train_fraction": 0.15,
+    "perfil": "standard"
+  },
+  "consistencia_rigido": {
+    "contaminacao": 0.01,
+    "n_checagens": 392,
+    "n_divergencias": 24,
+    "n_empates_no_limiar": 0
+  },
+  "tempo_total_s": 19.8,
+  "tempos_por_serie_s": {
+    "artificialWithAnomaly__art_daily_jumpsdown": 0.4,
+    "artificialWithAnomaly__art_increase_spike_density": 0.39,
+    "realAWSCloudwatch__ec2_cpu_utilization_24ae8d": 0.4,
+    "realAWSCloudwatch__ec2_cpu_utilization_53ea38": 0.43,
+    "realAWSCloudwatch__ec2_cpu_utilization_5f5533": 0.43,
+    "realAWSCloudwatch__ec2_cpu_utilization_77c1ca": 0.51,
+    "realAWSCloudwatch__ec2_cpu_utilization_ac20cd": 0.39,
+    "realAWSCloudwatch__ec2_cpu_utilization_fe7f93": 0.44,
+    "realAWSCloudwatch__ec2_disk_write_bytes_1ef3de": 0.45,
+    "realAWSCloudwatch__ec2_disk_write_bytes_c0d644": 0.44,
+    "realAWSCloudwatch__ec2_network_in_257a54": 0.41,
+    "realAWSCloudwatch__grok_asg_anomaly": 0.49,
+    "realAWSCloudwatch__rds_cpu_utilization_cc0c53": 0.41,
+    "realAWSCloudwatch__rds_cpu_utilization_e47b3b": 0.42,
+    "realAdExchange__exchange-3_cpm_results": 0.16,
+    "realAdExchange__exchange-4_cpc_results": 0.2,
+    "realKnownCause__ambient_temperature_system_failure": 0.74,
+    "realKnownCause__cpu_utilization_asg_misconfiguration": 1.66,
+    "realKnownCause__ec2_request_latency_system_failure": 0.44,
+    "realTraffic__TravelTime_451": 0.25,
+    "realTraffic__occupancy_t4013": 0.28,
+    "realTraffic__speed_t4013": 0.26,
+    "realTweets__Twitter_volume_AAPL": 1.64,
+    "realTweets__Twitter_volume_CVS": 1.67,
+    "realTweets__Twitter_volume_FB": 1.56,
+    "realTweets__Twitter_volume_GOOG": 1.61,
+    "realTweets__Twitter_volume_IBM": 1.6,
+    "realTweets__Twitter_volume_PFE": 1.63
+  },
+  "versoes": {
+    "python": "3.13.0",
+    "numpy": "2.5.3",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "statsmodels": "0.14.6"
+  }
+}

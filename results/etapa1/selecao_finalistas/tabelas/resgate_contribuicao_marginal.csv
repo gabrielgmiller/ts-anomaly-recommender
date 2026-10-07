@@ -1,0 +1,4 @@
+metodo,series_unicas,series,rank_medio
+mahalanobis,2,realAWSCloudwatch__iio_us-east-1_i-a2eb1cd9_NetworkIn;realKnownCause__nyc_taxi,11.854166666666666
+regressao,2,realAWSCloudwatch__ec2_network_in_5abac7;realAWSCloudwatch__elb_request_count_8c0756,12.0625
+autoencoder,1,realTweets__Twitter_volume_KO,13.666666666666666

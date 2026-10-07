@@ -1,0 +1,26 @@
+{
+  "data": "2026-10-01T01:53:58+00:00",
+  "n_series": 28,
+  "n_series_ok": 28,
+  "n_metodos": 19,
+  "formas_limiar": [
+    "rigido",
+    "adaptativo"
+  ],
+  "contamination": 0.01,
+  "train_fraction": 0.15,
+  "perfil": "standard",
+  "tempo_total_s": 257.1,
+  "tempo_medio_por_serie_s": 9.2,
+  "n_linhas_nab_scores": 1064,
+  "n_falhas": 0,
+  "falhas": [],
+  "versoes": {
+    "python": "3.13.0",
+    "numpy": "2.5.3",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "statsmodels": "0.14.6"
+  }
+}

@@ -72,6 +72,16 @@ reais do NAB.
 - **Comparação estatística Friedman + post-hoc Nemenyi executada**
   (`comparar_metodos.py` → `results/etapa1/comparacao_estatistica/`) — Fase
   C concluída. Ver seção "Comparação estatística (Fase C)" abaixo.
+- **Seleção de finalistas executada** (`selecionar_finalistas.py` →
+  `results/etapa1/selecao_finalistas/`): forma de limiarização fixada por
+  método, filtros de inviabilidade/redundância/inferioridade e pool por
+  cobertura. Ver seção "Seleção de finalistas (Fase C)" abaixo.
+- **Recomendador por similaridade (Fase D)** — `src/recomendador.py`,
+  `recomendar.py`: devolve as n melhores opções (método + forma) para uma
+  série nova sem rodar detector, a partir das séries parecidas já
+  executadas (299: NAB 24 + 28 extras + UCR 247); validado por LOSO
+  aninhado contra 5 baselines. Ver seção "Recomendador por similaridade
+  (Fase D)" abaixo.
 - **UCR Time Series Anomaly Archive integrado ao pipeline** (decisão
   tomada: integração completa, não só validação secundária) — as 250
   séries processadas (`prepare_ucr_dataset.py`, `build_features_table_ucr.py`,
@@ -126,10 +136,14 @@ build_features_table.py      # roda feature_extraction.py sobre as 24 séries ->
 run_etapa1.py                # Etapa 1: os 19 métodos × as 24 séries, pontuados por NAB Score (formas rígido + adaptativo) -> results/etapa1/
 pontuar_limiarizacao.py      # Fase B.2: pontua a forma "fuzzy" a partir de results/etapa1/deteccoes/ (sem re-rodar detector); anexa a nab_scores.csv
 comparar_metodos.py          # Fase C: Friedman + post-hoc Nemenyi entre os 19 métodos, por forma de limiarização -> results/etapa1/comparacao_estatistica/
+selecionar_finalistas.py     # Fase C (seleção de finalistas): forma por método, filtros, pool por cobertura, baselines -> results/etapa1/selecao_finalistas/
 prepare_ucr_dataset.py       # equivalente UCR de prepare_nab_dataset.py -> data/processed_ucr/ (ver seção "UCR Time Series Anomaly Archive")
 build_features_table_ucr.py  # equivalente UCR de build_features_table.py -> meta_features_ucr.csv
 run_etapa1_ucr.py            # equivalente UCR de run_etapa1.py (retomável) -> results/etapa1_ucr/
 treinar_meta_aprendiz.py     # treina/valida o meta-aprendiz (NAB+UCR, LOSO) -> results/meta_aprendiz/
+construir_base_conhecimento.py # Fase D: perfil (sem rótulo) + desempenho das 57 opções de cada série já executada -> data/base_conhecimento/
+validar_recomendador.py      # Fase D: LOSO aninhado do recomendador por similaridade vs. baselines -> results/recomendador/
+recomendar.py                # Fase D: recomenda as n melhores opções para uma série nova (sem rodar detector)
 ```
 
 ## Como preparar e executar
@@ -338,6 +352,84 @@ topo sob a forma fuzzy.
 
 Depende de **`scikit-posthocs`** (novo em `requirements.txt`; traz
 `seaborn` como dependência transitiva, usado internamente pela biblioteca).
+
+## Seleção de finalistas (Fase C)
+
+`selecionar_finalistas.py` escolhe o pool de métodos finalistas **só a
+partir de `results/etapa1/nab_scores.csv`** (nenhum detector é re-rodado),
+nas 24 séries do NAB:
+
+1. **Forma de limiarização por método** — para cada método, rankeia as 3
+   formas dentro de cada série e fixa a de menor rank mediano (desempate:
+   rank médio, score mediano). Em separado, compara as 3 formas por
+   Friedman + Iman-Davenport + Nemenyi (bloco = par série × método).
+2. **Filtros de eliminação** sobre os 19 métodos (forma fixada):
+   a) inviáveis — `erro` preenchido, score `NaN`, ou custo desproporcional
+      (tempo mediano > 1 s/série **e** > 100× a mediana dos 19);
+   b) redundância — Spearman entre pares ao longo das séries, calculado
+      sobre o **rank de cada método dentro da série** (`correlacao_metodos`);
+      se ρ > 0.9, mantém o de melhor rank médio. Sobre o score bruto o ρ
+      fica inflado pela dificuldade comum da série (série difícil → todos
+      baixos); essa versão é salva só como comparação;
+   c) inferioridade — Friedman + Iman-Davenport + Nemenyi (α=0.05) sobre
+      os 19; elimina quem fica além da diferença crítica do líder;
+   d) **resgate por contribuição marginal** (`resgatar_por_contribuicao`) —
+      um método eliminado em (b)/(c) volta se cobrir ≥ 1 série que nenhum
+      aceito cobre (iterativo, o que cobre mais primeiro). O rank médio
+      mede desempenho *geral*; o recomendador precisa de *complementaridade*.
+   `candidatos_pos_filtros(matriz, series_subset, ...)` roda b-c-d só com
+   as séries dadas (para a Fase D refazer tudo dentro de cada fold LOSO).
+3. **Pool por cobertura** — `selecionar_pool(scores_df, series_subset, eps,
+   max_por_familia, tamanho)`: série *s* é coberta por *m* se
+   `score(m,s) ≥ max_score(s) − eps`; greedy set cover sobre os
+   candidatos, no máximo `max_por_familia` por família (Tabela 1 da
+   proposta do TCC-I; dicionário `FAMILIAS`), e depois o que mais reduz o
+   regret médio. O regret é sempre contra o oráculo dos 19. Tamanho final
+   `--k 6` (decisão registrada); a regra de cotovelo (`escolher_cotovelo`)
+   continua calculada e reportada (`--k 0` usa ela). Curvas de
+   sensibilidade: só sobreviventes (sem resgate) e os 19 sem filtros.
+4. **Baselines** (regret vs. oráculo dos 19, média e mediana): single-best
+   (melhor média), vencedor mais frequente, aleatório (esperança analítica);
+   e **taxa de empates** (fração de séries com 1º e 2º a até `eps` pontos).
+
+```bash
+python selecionar_finalistas.py
+# opções: --k 6  --rho-max 0.9  --base-redundancia ranks  --eps 5  --min-unicas 1
+#         --max-por-familia 2  --alvo 6  --faixa 5 8  --tamanho-curva 10
+python -m pytest tests/test_selecionar_finalistas.py
+```
+
+Saída em `results/etapa1/selecao_finalistas/`:
+
+- `resumo_selecao.json` — parâmetros, forma por método, Friedman/ID/CD
+  (formas e métodos), eliminados por filtro, resgatados, candidatos, pool
+  final, cotovelo pela regra, sensibilidades, taxas de empate.
+- `tabelas/` — `forma_por_metodo.csv`, `comparacao_formas_{ranks,nemenyi}.csv`,
+  `matriz_forma_fixada.csv` (série × método), `filtro_a_inviaveis.csv`,
+  `filtro_b_redundancia.csv`, `filtro_b_redundancia_sobre_scores.csv`,
+  `spearman_metodos_{ranks,scores}.csv`, `filtro_c_inferioridade.csv`,
+  `nemenyi_metodos.csv`, `resgate_contribuicao_marginal.csv`,
+  `status_filtros.csv` (inclui vitórias e séries cobertas por método),
+  `curva_regret_pool{,_sem_resgate,_sem_filtros}.csv`, `pool_final.csv`,
+  `baselines_regret.csv`.
+- `figuras/` — `diagrama_cd_metodos.png`, `diagrama_cd_formas.png`,
+  `matriz_spearman.png` (ranks), `matriz_spearman_scores.png`,
+  `curva_regret_pool.png`.
+
+**Resultado obtido** (30/09/2026): o rígido é a forma fixada em 16/19
+métodos (adaptativo em `svm`, `iqr`, `cusum`); Friedman entre formas
+χ²=371.7 (p≈1.9e-81), F_ID(2, 910)=313.0 (p≈3.5e-104), CD=0.155; as 3
+formas diferem par a par (rank médio 1.33 / 2.09 / 2.58). Entre os 19
+métodos: χ²=116.0 (p≈2.4e-16), F_ID(18, 414)=8.44 (p≈2.3e-19), CD=5.71.
+Nenhum inviável; nenhum redundante (maior ρ sobre ranks = 0.61); 8
+inferiores ao líder `grubbs`, dos quais `mahalanobis`, `regressao` e
+`autoencoder` são resgatados (cobrem 5 séries que nenhum sobrevivente
+cobre). Pool final (k=6): `grubbs` (rígido, estatísticos), `regressao`
+(rígido, previsão/resíduos), `isolation_forest` (rígido,
+fronteira/isolamento), `mahalanobis` (rígido, estatísticos), `kmeans`
+(rígido, agrupamento), `knn` (rígido, proximidade/densidade) — cobre 88%
+das séries, regret médio 2.58 (mediano 0) contra 22.35 (mediano 11.63) do
+single-best (`grubbs`). Ver o diário de 30/09/2026.
 
 ## UCR Time Series Anomaly Archive
 
@@ -586,7 +678,88 @@ Ambos validados nas 24 séries processadas (`data/processed/*.csv`),
 incluindo a maior (~22,7 mil pontos): tempo de execução da ordem de
 segundos por série, sem gargalo para a Etapa 1.
 
+## Recomendador por similaridade (Fase D)
+
+O "agente" recomenda, para uma série nova, as `n` melhores opções
+(método + forma de limiarização; 6 por padrão, expansível até os 19)
+**sem executar nenhum detector**: extrai o *perfil* da série e combina os
+rankings das séries mais parecidas de uma *base de conhecimento* de séries
+já executadas (meta-aprendizado baseado em instâncias; Brazdil, Soares &
+Costa, 2003). A base cresce sem retreino (`RecomendadorSimilaridade.adicionar`).
+
+- **Perfil** (`src/feature_extraction.extrair_perfil`, 16 medidas): sem
+  rótulo nenhum e invariante a escala (série z-normalizada), para comparar
+  séries de bases diferentes: tamanho, ACF (lags 1 e 10, e das diferenças),
+  aspereza, assimetria, curtose, fração de atípicos robustos, valores
+  únicos, moda, R² de tendência linear, mudança de nível, entropia e pico
+  espectral, variabilidade do desvio local, estatística ADF. ~0.06 s numa
+  série de 80 mil pontos.
+- **Base de conhecimento** (`construir_base_conhecimento.py` →
+  `data/base_conhecimento/`): perfil + score das 57 opções (19 métodos × 3
+  formas) de 299 séries — NAB 24 + **28 séries extras do NAB**
+  (`data/nab_selecao_extra.csv`, as elegíveis fora da amostra, rodadas com a
+  mesma configuração da Etapa 1 em `results/etapa1_nab_extra/`) + UCR 247.
+- **Recomendação** (`src/recomendador.py`): rank de cada opção *dentro* de
+  cada série (comparável entre bases de escala diferente); rank esperado =
+  média dos k vizinhos mais próximos (distância euclidiana sobre o perfil
+  com escala robusta mediana/IQR); um método por posição, na forma de menor
+  rank esperado. Cada linha traz rank esperado, fração de vizinhos em que a
+  opção ficou a até 5 pontos do melhor, score mediano e tempo mediano nos
+  vizinhos, e os vizinhos que a sustentam.
+
+```bash
+python construir_base_conhecimento.py              # perfis + desempenho -> data/base_conhecimento/
+python validar_recomendador.py --base todas        # LOSO aninhado (~6 min) -> results/recomendador/base_todas/
+python validar_recomendador.py --base informativas # variante: só séries com algum score > 0 como vizinhas
+python recomendar.py caminho/serie.csv --n 6       # recomendação para uma série nova (--n 0 = os 19)
+python -m pytest tests/test_recomendador.py
+```
+
+**Validação** (`validar_recomendador.py`): leave-one-series-out *aninhado*
+— o laço interno escolhe k ∈ {1,3,5,7,10,15,20,30} e peso
+(uniforme/distância) só com as séries de treino. Baselines refeitos em cada
+fold: ranking global, vencedor mais frequente, pool estático da Fase C
+(`selecionar_finalistas.py` refeito no treino), classificador
+HistGradientBoosting sobre o mesmo perfil, aleatório. Métricas: regret@k
+(score truncado em [−100, 100]), acerto@k (melhor real a até 5 pontos entre
+as k primeiras), Spearman da ordem dos 19; Wilcoxon pareado. Saída em
+`results/recomendador/base_<base>/`: `por_serie.csv`, `resumo.csv`,
+`testes_wilcoxon.csv`, `config_por_fold.csv`, `config_final.json`,
+`figuras/curvas_regret_acerto.png`.
+
+**Resultado obtido** (30/09/2026, base = todas, 299 séries; k=7, uniforme):
+
+| recorte | abordagem | regret@1 | regret@6 | acerto@6 | Spearman |
+|---|---|---|---|---|---|
+| todas (299) | recomendador | 10.8 | 3.8 | 86% | **0.70** |
+| | ranking global | 9.7 | 6.2 | 74% | 0.44 |
+| | pool Fase C | 9.7 | 3.6 | 89% | 0.40 |
+| | classificador HGB | 15.0 | 3.4 | 90% | 0.31 |
+| | aleatório | 78.5 | 50.4 | 25% | 0.00 |
+| informativas (68) | recomendador | 39.0 | 15.2 | 69% | **0.53** |
+| | ranking global | 35.5 | 20.8 | 59% | 0.38 |
+| | pool Fase C | 35.5 | 14.7 | 68% | 0.30 |
+| | classificador HGB | 52.0 | 12.1 | 74% | 0.27 |
+
+Leitura: o recomendador dá a **melhor ordem completa** dos 19 (Spearman
+maior que todos os baselines, Wilcoxon p ≤ 2e-4 em todos os recortes), mas
+no regret do top-1/top-6 **empata** com os baselines fortes (nenhuma
+diferença significativa a favor), e todos superam o aleatório (p < 1e-6).
+
+**Limitação conhecida:** só 68 das 299 séries são *informativas* (alguma
+opção com score > 0). No UCR, 221 de 247 séries não têm método melhor que
+"não detectar nada" — o "vencedor" ali é o método que ficou em silêncio
+(`contamination=0.01` com uma única anomalia por série). Vizinhos do UCR
+puxam a recomendação para métodos "silenciosos". Ver diário de 30/09/2026.
+
 ## Meta-aprendiz
+
+> **Atenção (30/09/2026):** `treinar_meta_aprendiz.py` usa `taxa_anomalia_rotulada`
+> como característica — ela vem dos rótulos e não existe numa série nova
+> (vazamento). As acurácias abaixo provavelmente estão infladas; o
+> recomendador por similaridade (seção anterior) não usa rótulo no perfil e
+> traz um classificador equivalente, sem essa coluna, como baseline.
+
 
 `treinar_meta_aprendiz.py` treina e valida o recomendador de método —
 o objetivo central do projeto (ver "Objetivo do projeto" no topo deste
