@@ -33,6 +33,46 @@ from src.vendor.nab_sweeper import Sweeper
 CAMINHO_PERFIS_PADRAO = Path(__file__).resolve().parent / "vendor" / "nab_profiles.json"
 
 
+class _SweeperProbationFixo(Sweeper):
+    """`Sweeper` com probation de comprimento absoluto (em pontos).
+
+    O `Sweeper` original calcula o probation como
+    ``min(floor(f · n), f · 5000)`` — o teto de ``f · 5000`` existe porque no
+    NAB o probation é só um aquecimento de 15%. No UCR o segmento livre de
+    anomalia (`fim_treino`, nome do arquivo) é usado como segmento de ajuste
+    e costuma passar de 20-40% de séries com dezenas de milhares de pontos:
+    com o teto, ``f = fim_treino / n`` vira ``f · 5000`` pontos de probation
+    (na mediana, ~1.500 em vez de ~9.000) e as flags entre esse ponto e
+    `fim_treino` contam como FP. Subclasse aqui em vez de editar o vendor
+    (mantido sem modificações).
+    """
+
+    def __init__(self, n_probation: int, **kwargs):
+        super().__init__(**kwargs)
+        self.n_probation = int(n_probation)
+
+    def _getProbationaryLength(self, numRows):
+        return min(self.n_probation, numRows)
+
+
+def _validar_janelas(timestamps: list, windows: list, nome_serie: str) -> None:
+    """Janelas de 1 ponto quebram o `Sweeper`: depois da janela ele divide a
+    distância por ``largura - 1`` (ZeroDivisionError). No NAB original isso
+    nunca acontece (janelas têm 10% de n); falhar aqui com mensagem clara em
+    vez de deixar estourar dentro do vendor."""
+    for inicio, fim in windows:
+        try:  # mesma busca por igualdade que o Sweeper usa (`timestamps.index`)
+            i_inicio, i_fim = timestamps.index(inicio), timestamps.index(fim)
+        except ValueError:
+            continue  # limites fora da série: comportamento do Sweeper inalterado
+        if i_fim - i_inicio + 1 < 2:
+            raise ValueError(
+                f"Janela ({inicio}, {fim}) de '{nome_serie}' tem menos de 2 pontos — o NAB "
+                "Score não é definido (divisão por largura-1 no Sweeper). Use janelas no "
+                "padrão NAB (ex.: `ucr_loader.janela_nab_ucr`)."
+            )
+
+
 def carregar_perfis(caminho: Path = CAMINHO_PERFIS_PADRAO) -> dict:
     with open(caminho, encoding="utf-8") as f:
         return json.load(f)
@@ -78,6 +118,7 @@ def calcular_nab_score(
     perfil: str = "standard",
     probation_percent: float = 0.15,
     perfis: dict | None = None,
+    n_probation: int | None = None,
 ) -> dict:
     """Calcula o NAB Score (bruto e normalizado 0-100) da decisão de UM
     método sobre UMA série, usando os detectores de referência "nulo"
@@ -99,6 +140,11 @@ def calcular_nab_score(
                               os 3 perfis oficiais do NAB).
     @param probation_percent  fração inicial da série ignorada na pontuação
                               (mesmo valor padrão do NAB, 0.15 = 15%).
+    @param n_probation        se dado, comprimento absoluto (em pontos) do
+                              probation, sem o teto ``f · 5000`` do NAB —
+                              usado no UCR com ``n_probation = fim_treino``
+                              (ver `_SweeperProbationFixo`). Ignora
+                              `probation_percent`.
 
     @return dict com `score_bruto`, `score_nulo`, `score_perfeito` e
             `score_normalizado` (0-100; pode passar de 100 ou ser negativo
@@ -111,9 +157,15 @@ def calcular_nab_score(
 
     timestamps = list(timestamps)
     n = len(timestamps)
+    _validar_janelas(timestamps, list(windows), nome_serie)
+
+    def _novo_sweeper() -> Sweeper:
+        if n_probation is not None:
+            return _SweeperProbationFixo(n_probation, costMatrix=cost_matrix)
+        return Sweeper(probationPercent=probation_percent, costMatrix=cost_matrix)
 
     def _score(scores_lista: list) -> float:
-        sweeper = Sweeper(probationPercent=probation_percent, costMatrix=cost_matrix)
+        sweeper = _novo_sweeper()
         # Não usamos `sweeper.scoreDataSet` diretamente: seu laço de busca do
         # limiar não cobre o caso degenerado em que TODOS os pontos têm o
         # mesmo score (ex.: um método que marca a série inteira como

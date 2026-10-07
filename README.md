@@ -321,8 +321,10 @@ Fase A (separação ajuste/teste).
 ```bash
 python run_etapa1.py --nab-source ../../Fontes/NAB-master
 # opções: --contamination 0.01  --train-fraction 0.15  --perfil standard  --limit N
+#         --frac-refratario 0.01
 python pontuar_limiarizacao.py --nab-source ../../Fontes/NAB-master
 # opções: --percentil-baixo 70  --percentil-alto 95  --corte-defuzzificacao 0.5  --forcar
+#         --frac-refratario 0.01
 ```
 
 As **3 formas de limiarização**, todas causais, são pontuadas:
@@ -344,7 +346,10 @@ Saída em `results/etapa1/`:
   Colunas: `serie`, `categoria`, `chave_rotulo`, `n_obs`, `metodo`,
   `forma_limiar`, `perfil`, `score_bruto`, `score_nulo`, `score_perfeito`,
   `score_normalizado`, `n_anomalias_detectadas`, `frac_anomalias_detectadas`,
-  `tempo_deteccao_s`, `erro`.
+  `n_alarmes`, `frac_refratario`, `tempo_deteccao_s`, `erro`.
+  `n_anomalias_detectadas` conta **pontos** marcados pelo método;
+  `n_alarmes`, os **alarmes** que efetivamente entram no NAB Score depois do
+  pós-processamento (ver "Pós-processamento em alarmes" abaixo).
 - `deteccoes/<slug>.csv.gz` — escores (`score_*`) e decisões (`anomalia_*`,
   `anomalia_*_adaptativo`) por ponto, para reprocessar (outro perfil, outra
   forma de limiarização) sem re-rodar os detectores. `pd.read_csv` lê o
@@ -517,6 +522,7 @@ representável por `datetime64[ns]` nas séries de até ~900 mil pontos.
 python prepare_ucr_dataset.py        # -> data/processed_ucr/ (não versionado, ver .gitignore)
 python build_features_table_ucr.py   # -> data/processed_ucr/meta_features_ucr.csv
 python run_etapa1_ucr.py             # -> results/etapa1_ucr/ (retomável, ver abaixo)
+                                     #    opção: --frac-refratario 0.01
 python comparar_metodos.py --nab-scores results/etapa1_ucr/nab_scores_validas.csv \
   --saida results/etapa1_ucr/comparacao_estatistica
 ```
@@ -561,7 +567,12 @@ no NAB Score (código vendorizado do NAB, `src/vendor/nab_sweeper.py`) — um
 caso degenerado da própria janela, documentado, sem interromper as demais
 (171 de 14250 linhas em `nab_scores.csv` ficam com `erro` preenchido;
 `nab_scores_validas.csv` é a mesma tabela sem essas 3 séries, usada pela
-Fase C). Fase C repete o padrão do NAB: `grubbs`/`zscore` lideram sob
+Fase C). **Corrigido em 07/10/2026** (ainda não refletido em
+`results/etapa1_ucr/`, que é da rodada anterior): a causa era a janela de
+pontuação igual à região rotulada estrita — o `Sweeper` divide a distância
+pós-janela por `largura - 1`. Com a janela no padrão NAB (10% de n, ver
+abaixo) a largura nunca é 1, e `calcular_nab_score` passou a recusar
+janela de < 2 pontos com mensagem clara. Fase C repete o padrão do NAB: `grubbs`/`zscore` lideram sob
 limiar rígido, `iqr` domina sob fuzzy (ver
 `results/etapa1_ucr/comparacao_estatistica/RESULTADOS.md`) — evidência de
 que a leitura da Fase C no NAB não é um artefato só daquela base.
@@ -579,6 +590,47 @@ regenerados a partir de `data/ucr_anomaly_archive/` (já versionado) com os
 comandos acima.
 
 ## NAB Score (métrica alvo do meta-rótulo)
+
+### Pós-processamento em alarmes e pontuação do UCR (07/10/2026)
+
+Diagnóstico: no UCR, 221 de 247 séries tinham o "não detectar nada" como
+vencedor. Os métodos emitem decisão **por ponto**, e o NAB Score pune cada
+ponto fora da janela como FP (≈ −0,11 no perfil `standard`). Com 1 janela
+por série, nulo = −1 e perfeito = +1, logo ~9 FPs já levam o score abaixo
+de zero — e a mediana UCR (30 mil pontos, anomalia de 101) tinha ~280 flags
+no rígido e 3.000+ no adaptativo/fuzzy. Baixar `contamination` não é a
+solução (o valor "certo" dependeria do rótulo — vazamento). Três mudanças,
+aplicadas igualmente às 3 formas de limiarização:
+
+1. **Alarmes esparsos** (`src/alarmes.py`, NAB e UCR): imediatamente antes
+   do NAB Score, cada coluna `anomalia_*` é convertida em alarmes — cada
+   sequência de pontos marcados consecutivos vira **1 evento → 1 alarme no
+   primeiro ponto**, e eventos que começam dentro de um **período
+   refratário** de `r = round(frac_refratario · n)` pontos após o último
+   alarme são descartados (`--frac-refratario`, default `0.01`; `0` = só
+   dedup de eventos). `r` depende só de `n` — nenhum rótulo é usado. Isso
+   imita a saída esparsa dos detectores do NAB original, para os quais o
+   NAB Score foi desenhado. `nab_scores.csv` registra os dois números
+   (`n_anomalias_detectadas` em pontos, `n_alarmes`).
+2. **Janela UCR no padrão NAB** (`src/ucr_loader.janela_nab_ucr`): largura
+   = 10% de n (1 anomalia por série), centrada no meio da região rotulada,
+   deslocada para caber na série e sempre contendo a região rotulada
+   inteira. `anomalia_real` continua sendo a região rotulada estrita; só a
+   janela de *pontuação* muda.
+3. **Probation UCR = `fim_treino`** (`calcular_nab_score(n_probation=...)`):
+   o `Sweeper` do NAB limita o probation a `min(floor(f·n), f·5000)`.
+   Passar `f = fim_treino/n` (como antes) dava, por esse teto, ~1.500
+   pontos de probation na série mediana em vez de ~9.000 — em **todas** as
+   250 séries (a menor tem 6.684 pontos) — e as flags do adaptativo/fuzzy
+   dentro do segmento de ajuste viravam FP. A subclasse
+   `_SweeperProbationFixo` (o vendor segue sem modificações) usa o
+   comprimento absoluto. **O NAB não tem esse problema**: lá
+   `n_ajuste = comprimento_ajuste(n, 0.15) = min(floor(0,15n), 750)`, a
+   mesma fórmula do probation do `Sweeper`.
+
+Efeito medido no piloto (20 séries UCR + 5 NAB, repontuadas a partir das
+detecções salvas, sem re-rodar detectores): ver `results/piloto_alarmes/`
+e a seção "Piloto de alarmes" abaixo.
 
 `src/nab_score.py` calcula o NAB Score de UM método sobre UMA série, a
 partir da decisão binária já calculada (a coluna `anomalia_<metodo>` — não

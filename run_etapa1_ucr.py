@@ -14,6 +14,15 @@ registrada em `results/etapa1_ucr/resumo_execucao.json`):
   `data/ucr_anomaly_archive/`). Suportado via o parâmetro `n_ajuste`,
   adicionado aos 15 métodos que aceitam `train_fraction`
   (`src/anomaly_methods.py`) e já usado por `src/thresholding.py`.
+- Probation do NAB Score = `fim_treino` pontos (`n_probation`), sem o teto
+  ``f · 5000`` do `Sweeper` do NAB — com o teto, as flags entre ~f·5000 e
+  `fim_treino` (segmento de ajuste!) contavam como FP. Ver
+  `src.nab_score._SweeperProbationFixo`.
+- Janela de pontuação no padrão NAB: 10% de n centrada na região rotulada
+  (`src.ucr_loader.janela_nab_ucr`), não a região estrita (que pode ter 1
+  ponto e quebrava o Sweeper com ZeroDivisionError).
+- Decisões por ponto viram alarmes esparsos antes do NAB Score
+  (`src.alarmes`, `--frac-refratario`), como em `run_etapa1.py`.
 - As 3 formas de limiarização (rígido, adaptativo, fuzzy) são pontuadas
   numa passada só — sem a separação em duas fases que o NAB teve
   historicamente (`run_etapa1.py` + `pontuar_limiarizacao.py`, Fase B.2):
@@ -40,10 +49,11 @@ from time import perf_counter
 import numpy as np
 import pandas as pd
 
-from run_etapa1 import COLUNAS_NAB, _linha_nab, _vencedores
+from run_etapa1 import COLUNAS_NAB, _descricao_pos_processamento, _linha_nab, _vencedores
+from src.alarmes import FRAC_REFRATARIO_PADRAO
 from src.detection_pipeline import METODOS, executar_deteccoes
 from src.thresholding import limiar_adaptativo, limiar_fuzzy
-from src.ucr_loader import EPOCA_SINTETICA, FREQ_SINTETICA
+from src.ucr_loader import EPOCA_SINTETICA, FREQ_SINTETICA, janela_nab_ucr
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
@@ -86,12 +96,14 @@ def _mascara_arima(score: np.ndarray, n: int) -> np.ndarray:
 
 
 def _janela_serie(linha_manifesto: pd.Series, n_obs: int) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
-    """Reconstrói a janela de anomalia (timestamps) a partir do manifesto —
-    mesma fórmula (época/freq sintéticas) de `src.ucr_loader.carregar_serie_ucr`."""
+    """Janela de PONTUAÇÃO do NAB Score (timestamps), no padrão NAB: 10% de n
+    centrada na região rotulada do manifesto (`src.ucr_loader.janela_nab_ucr`)
+    — mesma época/freq sintéticas de `src.ucr_loader.carregar_serie_ucr`."""
     timestamps = pd.date_range(EPOCA_SINTETICA, periods=n_obs, freq=FREQ_SINTETICA)
-    inicio = timestamps[int(linha_manifesto["inicio_anomalia"]) - 1]
-    fim = timestamps[int(linha_manifesto["fim_anomalia"]) - 1]
-    return [(inicio, fim)]
+    inicio, fim = janela_nab_ucr(
+        n_obs, int(linha_manifesto["inicio_anomalia"]), int(linha_manifesto["fim_anomalia"])
+    )
+    return [(timestamps[inicio - 1], timestamps[fim - 1])]
 
 
 def _pontuar_resultado(
@@ -104,6 +116,7 @@ def _pontuar_resultado(
     windows: list[tuple[pd.Timestamp, pd.Timestamp]],
     n_ajuste: int,
     perfil: str,
+    frac_refratario: float | None = FRAC_REFRATARIO_PADRAO,
 ) -> tuple[list[dict], list[dict]]:
     """Pontua as 3 formas x 19 métodos a partir de um `resultado` que já tem
     as colunas `score_*`/`anomalia_*` (rígido/adaptativo/fuzzy) calculadas —
@@ -137,6 +150,8 @@ def _pontuar_resultado(
                 train_fraction=n_ajuste / n_obs,
                 tempo_deteccao=tempos.get(metodo),
                 erro=erro_metodo,
+                frac_refratario=frac_refratario,
+                n_probation=n_ajuste,
             )
             if linha["erro"] and not erro_metodo:
                 falhas.append(
@@ -162,6 +177,7 @@ def avaliar_serie(
     percentil_alto: float,
     corte_defuzzificacao: float,
     svm_max_treino: int | None,
+    frac_refratario: float | None = FRAC_REFRATARIO_PADRAO,
 ) -> tuple[list[dict], pd.DataFrame, list[dict]]:
     slug = linha_manifesto["slug"]
     n_ajuste = int(linha_manifesto["fim_treino"])
@@ -207,6 +223,7 @@ def avaliar_serie(
         windows=windows,
         n_ajuste=n_ajuste,
         perfil=perfil,
+        frac_refratario=frac_refratario,
     )
 
     colunas_saida = ["timestamp", "value", "anomalia_real"] + [
@@ -222,6 +239,7 @@ def avaliar_serie_de_deteccoes_salvas(
     *,
     deteccoes_path: Path,
     perfil: str,
+    frac_refratario: float | None = FRAC_REFRATARIO_PADRAO,
 ) -> tuple[list[dict], list[dict]]:
     """Retomada: pontua uma série a partir de `deteccoes/<slug>.csv.gz` já
     salvo por uma rodada anterior (interrompida), sem re-rodar detectores.
@@ -248,6 +266,7 @@ def avaliar_serie_de_deteccoes_salvas(
         windows=windows,
         n_ajuste=n_ajuste,
         perfil=perfil,
+        frac_refratario=frac_refratario,
     )
 
 
@@ -263,6 +282,7 @@ def run_etapa1_ucr(
     svm_max_treino: int | None = 5000,
     limit: int | None = None,
     retomar: bool = True,
+    frac_refratario: float | None = FRAC_REFRATARIO_PADRAO,
 ) -> dict:
     """`retomar=True` (default): se `deteccoes/<slug>.csv.gz` já existir de
     uma rodada anterior (ex.: interrompida), pontua a partir dele em vez de
@@ -292,7 +312,10 @@ def run_etapa1_ucr(
         if retomar and deteccoes_path.exists():
             try:
                 linhas, falhas = avaliar_serie_de_deteccoes_salvas(
-                    linha_manifesto, deteccoes_path=deteccoes_path, perfil=perfil
+                    linha_manifesto,
+                    deteccoes_path=deteccoes_path,
+                    perfil=perfil,
+                    frac_refratario=frac_refratario,
                 )
             except Exception as exc:  # noqa: BLE001 — cache corrompido/incompatível
                 todas_falhas.append(
@@ -317,6 +340,7 @@ def run_etapa1_ucr(
                 percentil_alto=percentil_alto,
                 corte_defuzzificacao=corte_defuzzificacao,
                 svm_max_treino=svm_max_treino,
+                frac_refratario=frac_refratario,
             )
         except Exception as exc:  # noqa: BLE001 — série inteira falhou
             todas_falhas.append(
@@ -352,6 +376,10 @@ def run_etapa1_ucr(
         "n_ajuste": "fim_treino embutido no nome do arquivo original (por série)",
         "svm_max_treino": svm_max_treino,
         "perfil": perfil,
+        "probation": "fim_treino pontos (sem o teto f*5000 do Sweeper)",
+        "janela_pontuacao": "10% de n centrada na região rotulada (ucr_loader.janela_nab_ucr)",
+        "frac_refratario": frac_refratario,
+        "pos_processamento": _descricao_pos_processamento(frac_refratario),
         "tempo_total_s": round(tempo_total, 1),
         "tempo_medio_por_serie_s": round(tempo_total / max(series_ok, 1), 1),
         "n_linhas_nab_scores": int(len(nab_scores)),
@@ -387,6 +415,11 @@ def parse_args():
     )
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument(
+        "--frac-refratario", type=float, default=FRAC_REFRATARIO_PADRAO,
+        help="Período refratário após cada alarme, como fração de n (0 = só dedup "
+        "de eventos). Ver src/alarmes.py.",
+    )
+    parser.add_argument(
         "--sem-retomar", action="store_true",
         help="Ignora deteccoes/*.csv.gz já existentes e roda todas as séries do zero.",
     )
@@ -406,4 +439,5 @@ if __name__ == "__main__":
         svm_max_treino=args.svm_max_treino or None,
         limit=args.limit,
         retomar=not args.sem_retomar,
+        frac_refratario=args.frac_refratario,
     )

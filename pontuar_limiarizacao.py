@@ -40,6 +40,7 @@ import numpy as np
 import pandas as pd
 
 from run_etapa1 import COLUNAS_NAB, _linha_nab, _vencedores, versoes_bibliotecas
+from src.alarmes import FRAC_REFRATARIO_PADRAO
 from src.data_loader import load_nab_windows
 from src.detection_pipeline import METODOS
 from src.particao_ajuste import comprimento_ajuste, decidir_por_quantil_no_ajuste
@@ -122,6 +123,7 @@ def pontuar_serie(
     percentil_alto: float,
     corte_defuzzificacao: float,
     contaminacao_consistencia: float,
+    frac_refratario: float | None = FRAC_REFRATARIO_PADRAO,
 ) -> tuple[list[dict], int, int, int, dict[str, float]]:
     slug = linha_manifesto["slug"]
     categoria = linha_manifesto["categoria"]
@@ -144,7 +146,7 @@ def pontuar_serie(
         base_linha = dict(
             slug=slug, categoria=categoria, chave_rotulo=chave_rotulo,
             n_obs=n_obs, metodo=metodo, forma=FORMA, perfil=perfil,
-            train_fraction=train_fraction,
+            train_fraction=train_fraction, frac_refratario=frac_refratario,
         )
         if coluna_score not in det.columns:
             linhas.append(_linha_nab(**base_linha, erro=f"coluna {coluna_score} ausente"))
@@ -219,6 +221,7 @@ def pontuar_limiarizacao(
     contaminacao_consistencia: float = 0.01,
     limit: int | None = None,
     forcar: bool = False,
+    frac_refratario: float | None = FRAC_REFRATARIO_PADRAO,
 ) -> dict:
     processed_dir = _resolver(processed_dir)
     output_dir = _resolver(output_dir)
@@ -259,6 +262,7 @@ def pontuar_limiarizacao(
             percentil_alto=percentil_alto,
             corte_defuzzificacao=corte_defuzzificacao,
             contaminacao_consistencia=contaminacao_consistencia,
+            frac_refratario=frac_refratario,
         )
         todas_linhas.extend(linhas)
         total_divergencias += divergencias
@@ -303,6 +307,7 @@ def pontuar_limiarizacao(
             "corte_defuzzificacao": corte_defuzzificacao,
             "train_fraction": train_fraction,
             "perfil": perfil,
+            "frac_refratario": frac_refratario,
         },
         "consistencia_rigido": {
             "contaminacao": contaminacao_consistencia,
@@ -348,6 +353,11 @@ def parse_args():
     )
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument(
+        "--frac-refratario", type=float, default=FRAC_REFRATARIO_PADRAO,
+        help="Período refratário após cada alarme, como fração de n (0 = só dedup "
+        "de eventos). Ver src/alarmes.py.",
+    )
+    parser.add_argument(
         "--forcar",
         action="store_true",
         help="descarta linhas forma_limiar='fuzzy' pré-existentes e regrava.",
@@ -368,5 +378,6 @@ if __name__ == "__main__":
         corte_defuzzificacao=args.corte_defuzzificacao,
         contaminacao_consistencia=args.contaminacao,
         limit=args.limit,
+        frac_refratario=args.frac_refratario,
         forcar=args.forcar,
     )

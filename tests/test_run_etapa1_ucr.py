@@ -131,3 +131,70 @@ def test_run_etapa1_ucr_sem_retomar_re_roda_tudo(
     )
 
     assert len(chamadas) == 2
+
+
+def test_run_etapa1_ucr_registra_pontos_e_alarmes(tmp_path, processed_dir_sintetico):
+    import pandas as pd
+
+    output_dir = tmp_path / "etapa1_ucr"
+    resumo = executar_run_etapa1_ucr(
+        processed_dir=processed_dir_sintetico, output_dir=output_dir, frac_refratario=0.02
+    )
+    nab_scores = pd.read_csv(output_dir / "nab_scores.csv")
+
+    assert resumo["frac_refratario"] == 0.02
+    assert (nab_scores["frac_refratario"] == 0.02).all()
+    validas = nab_scores[nab_scores["erro"].isna()]
+    assert (validas["n_alarmes"] <= validas["n_anomalias_detectadas"]).all()
+    assert (validas.loc[validas["n_anomalias_detectadas"] > 0, "n_alarmes"] >= 1).all()
+
+
+def _resultado_sintetico(n, posicoes_marcadas):
+    """`resultado` com todas as colunas anomalia_* (3 formas × 19 métodos)
+    marcando as mesmas posições — isola a pontuação dos detectores."""
+    import pandas as pd
+
+    from src.ucr_loader import EPOCA_SINTETICA, FREQ_SINTETICA
+
+    flags = np.zeros(n, dtype=bool)
+    flags[list(posicoes_marcadas)] = True
+    colunas = {"timestamp": pd.date_range(EPOCA_SINTETICA, periods=n, freq=FREQ_SINTETICA)}
+    for metodo in METODOS:
+        for sufixo in ("", "_adaptativo", "_fuzzy"):
+            colunas[f"anomalia_{metodo}{sufixo}"] = flags
+    return pd.DataFrame(colunas)
+
+
+def _pontuar_sintetico(n, fim_treino, inicio_anomalia, fim_anomalia, posicoes_marcadas):
+    import pandas as pd
+
+    linha_manifesto = pd.Series(
+        {"inicio_anomalia": inicio_anomalia, "fim_anomalia": fim_anomalia}
+    )
+    linhas, falhas = run_etapa1_ucr._pontuar_resultado(
+        slug="sintetica",
+        n_obs=n,
+        resultado=_resultado_sintetico(n, posicoes_marcadas),
+        tempos={},
+        erros={},
+        windows=run_etapa1_ucr._janela_serie(linha_manifesto, n),
+        n_ajuste=fim_treino,
+        perfil="standard",
+    )
+    return pd.DataFrame(linhas), falhas
+
+
+def test_flag_dentro_de_fim_treino_nao_penaliza_mesmo_acima_do_teto_do_nab():
+    # n=8000, fim_treino=4000 (f=0.5): o teto do Sweeper daria só 2500 pontos
+    # de probation; a flag no ponto 3000 está no segmento de ajuste e não
+    # pode contar como FP.
+    nab, falhas = _pontuar_sintetico(8_000, 4_000, 6_000, 6_050, [3_000])
+    assert not falhas
+    assert np.allclose(nab["score_normalizado"], 0.0)
+
+
+def test_regiao_rotulada_de_um_ponto_nao_gera_zerodivision():
+    # Regressão dos 171 ZeroDivisionError (079/108/187 *resperation2*).
+    nab, falhas = _pontuar_sintetico(8_000, 2_000, 5_000, 5_000, [5_000, 7_900])
+    assert not falhas
+    assert nab["score_normalizado"].notna().all()

@@ -133,3 +133,52 @@ def carregar_serie_ucr(
     dataframe = add_window_labels(dataframe, "timestamp", [(inicio_janela, fim_janela)])
 
     return dataframe, metadados
+
+
+FRAC_JANELA_NAB = 0.10
+
+
+def janela_nab_ucr(
+    n: int, inicio_anomalia: int, fim_anomalia: int, frac_janela: float = FRAC_JANELA_NAB
+) -> tuple[int, int]:
+    """Janela de pontuação do NAB Score para uma série do UCR, no padrão NAB.
+
+    O NAB original (Lavin & Ahmad, 2015) usa janelas de largura
+    ``10% · n / n_anomalias`` centradas em cada anomalia rotulada — não a
+    região anômala estrita. Aqui há sempre 1 anomalia por série, logo a
+    largura-alvo é ``round(frac_janela · n)``. Regras:
+
+    - centrada no meio da região rotulada ``[inicio_anomalia, fim_anomalia]``;
+    - nunca menor que a própria região rotulada (a janela a contém inteira);
+    - deslocada (não encolhida) para caber em ``[1, n]`` quando encosta numa
+      das bordas da série; só é cortada se for maior que a própria série.
+
+    A janela estrita do UCR pode ter 1 ponto (ex.: `079_DISTORTEDresperation2`),
+    o que quebra a pontuação do NAB (divisão por ``largura - 1`` no
+    `Sweeper`); com largura ≥ 10% de n isso não ocorre mais.
+
+    Entradas e saída são posições 1-based inclusivas (convenção do nome do
+    arquivo). `anomalia_real` continua sendo a região rotulada — esta janela
+    só é usada para pontuar.
+    """
+    if not 1 <= inicio_anomalia <= fim_anomalia <= n:
+        raise ValueError(
+            f"região rotulada ({inicio_anomalia}, {fim_anomalia}) fora de [1, {n}]."
+        )
+    if not 0 < frac_janela <= 1:
+        raise ValueError("frac_janela deve estar em (0, 1].")
+
+    largura_rotulada = fim_anomalia - inicio_anomalia + 1
+    largura = min(n, max(int(round(frac_janela * n)), largura_rotulada))
+
+    centro = (inicio_anomalia + fim_anomalia) / 2
+    inicio = int(np.floor(centro - (largura - 1) / 2))
+    inicio = max(1, min(inicio, n - largura + 1))
+    fim = inicio + largura - 1
+
+    # Arredondamento do centro pode deixar a região a 1 ponto de fora.
+    if inicio > inicio_anomalia:
+        inicio, fim = inicio_anomalia, inicio_anomalia + largura - 1
+    elif fim < fim_anomalia:
+        inicio, fim = fim_anomalia - largura + 1, fim_anomalia
+    return inicio, fim

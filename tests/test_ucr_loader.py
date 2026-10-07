@@ -84,3 +84,40 @@ def test_carregar_serie_ucr_real_do_arquivo_de_exemplo():
     assert len(dataframe) == 79795
     assert metadados.fim_treino == 35000
     assert int(dataframe["anomalia_real"].sum()) == 52620 - 52000 + 1
+
+
+# --- janela de pontuação no padrão NAB (janela_nab_ucr) --------------------
+
+from src.ucr_loader import janela_nab_ucr  # noqa: E402
+
+
+def test_janela_nab_ucr_tem_10pct_de_n_centrada_na_regiao():
+    inicio, fim = janela_nab_ucr(10_000, 5001, 5100)
+    assert fim - inicio + 1 == 1000
+    assert inicio <= 5001 and fim >= 5100
+    centro_regiao = (5001 + 5100) / 2
+    assert abs((inicio + fim) / 2 - centro_regiao) <= 0.5
+
+
+def test_janela_nab_ucr_desloca_na_borda_esquerda():
+    assert janela_nab_ucr(10_000, 10, 20) == (1, 1000)
+
+
+def test_janela_nab_ucr_desloca_na_borda_direita():
+    assert janela_nab_ucr(10_000, 9_990, 10_000) == (9_001, 10_000)
+
+
+def test_janela_nab_ucr_contem_regiao_maior_que_10pct():
+    assert janela_nab_ucr(1_000, 200, 499) == (200, 499)
+
+
+def test_janela_nab_ucr_regiao_de_um_ponto_vira_janela_larga():
+    # Caso de 079_DISTORTEDresperation2 (inicio == fim), que quebrava o Sweeper.
+    inicio, fim = janela_nab_ucr(30_000, 15_000, 15_000)
+    assert fim - inicio + 1 == 3_000
+    assert inicio <= 15_000 <= fim
+
+
+def test_janela_nab_ucr_rejeita_regiao_fora_da_serie():
+    with pytest.raises(ValueError, match="fora de"):
+        janela_nab_ucr(100, 90, 101)

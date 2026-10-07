@@ -67,3 +67,27 @@ def test_perfil_desconhecido_gera_erro_claro(serie_com_uma_janela):
     timestamps, windows = serie_com_uma_janela
     with pytest.raises(ValueError, match="Perfil desconhecido"):
         calcular_nab_score(timestamps, [False] * len(timestamps), windows, "s", perfil="xyz")
+
+
+def test_janela_de_um_ponto_gera_erro_claro_em_vez_de_zerodivision():
+    timestamps = list(pd.date_range("2020-01-01", periods=100, freq="h"))
+    windows = [(timestamps[50], timestamps[50])]
+    with pytest.raises(ValueError, match="menos de 2 pontos"):
+        calcular_nab_score(timestamps, [False] * 100, windows, "s")
+
+
+def test_n_probation_absoluto_ignora_o_teto_de_5000_do_nab():
+    # n=20000, probation desejado = 8000 pontos (f=0.4). Com probation_percent
+    # o Sweeper limita a 0.4*5000 = 2000 pontos, e um FP no ponto 3000 conta;
+    # com n_probation=8000 ele fica no probation e não conta.
+    n = 20_000
+    timestamps = list(pd.date_range("2020-01-01", periods=n, freq="min"))
+    windows = [(timestamps[15_000], timestamps[16_000])]
+    decisao = [False] * n
+    decisao[3_000] = True
+
+    com_teto = calcular_nab_score(timestamps, decisao, windows, "s", probation_percent=0.4)
+    sem_teto = calcular_nab_score(timestamps, decisao, windows, "s", n_probation=8_000)
+
+    assert com_teto["score_bruto"] < com_teto["score_nulo"]
+    assert sem_teto["score_bruto"] == pytest.approx(sem_teto["score_nulo"])

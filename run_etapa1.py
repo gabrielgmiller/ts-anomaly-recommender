@@ -38,6 +38,7 @@ from time import perf_counter
 import numpy as np
 import pandas as pd
 
+from src.alarmes import FRAC_REFRATARIO_PADRAO, pontos_para_alarmes
 from src.data_loader import load_nab_windows
 from src.detection_pipeline import METODOS, executar_deteccoes
 from src.nab_score import calcular_nab_score
@@ -62,6 +63,8 @@ COLUNAS_NAB = [
     "score_normalizado",
     "n_anomalias_detectadas",
     "frac_anomalias_detectadas",
+    "n_alarmes",
+    "frac_refratario",
     "tempo_deteccao_s",
     "erro",
 ]
@@ -102,7 +105,20 @@ def _linha_nab(
     train_fraction=0.15,
     tempo_deteccao=None,
     erro="",
+    frac_refratario=FRAC_REFRATARIO_PADRAO,
+    n_probation=None,
 ) -> dict:
+    """Uma linha de `nab_scores.csv`: pontua a coluna `coluna_decisao`.
+
+    A decisão por ponto é convertida em alarmes esparsos
+    (`src.alarmes.pontos_para_alarmes`: 1 alarme por evento + refratário de
+    ``round(frac_refratario · n)`` pontos) antes do NAB Score, imitando a
+    saída dos detectores do NAB original. `n_anomalias_detectadas` conta
+    pontos marcados (antes do pós-processamento); `n_alarmes`, os alarmes
+    efetivamente pontuados. `frac_refratario=None` desliga o
+    pós-processamento (pontua a decisão por ponto, comportamento antigo).
+    `n_probation` (UCR) fixa o probation em pontos — ver `src.nab_score`.
+    """
     linha = {
         "serie": slug,
         "categoria": categoria,
@@ -117,6 +133,8 @@ def _linha_nab(
         "score_normalizado": np.nan,
         "n_anomalias_detectadas": np.nan,
         "frac_anomalias_detectadas": np.nan,
+        "n_alarmes": np.nan,
+        "frac_refratario": np.nan if frac_refratario is None else frac_refratario,
         "tempo_deteccao_s": tempo_deteccao,
         "erro": erro,
     }
@@ -129,6 +147,11 @@ def _linha_nab(
     n_anom = int(decisao.sum())
     linha["n_anomalias_detectadas"] = n_anom
     linha["frac_anomalias_detectadas"] = n_anom / n_obs if n_obs else np.nan
+    if frac_refratario is not None:
+        decisao = pd.Series(
+            pontos_para_alarmes(decisao, frac_refratario), index=decisao.index
+        )
+    linha["n_alarmes"] = int(decisao.sum())
     try:
         pontuacao = calcular_nab_score(
             resultado["timestamp"],
@@ -137,6 +160,7 @@ def _linha_nab(
             chave_rotulo,
             perfil=perfil,
             probation_percent=train_fraction,
+            n_probation=n_probation,
         )
         linha.update(
             score_bruto=pontuacao["score_bruto"],
@@ -157,6 +181,7 @@ def avaliar_serie(
     contamination: float,
     train_fraction: float,
     perfil: str,
+    frac_refratario: float | None = FRAC_REFRATARIO_PADRAO,
 ) -> tuple[list[dict], pd.DataFrame, list[dict]]:
     slug = linha_manifesto["slug"]
     categoria = linha_manifesto["categoria"]
@@ -208,6 +233,7 @@ def avaliar_serie(
                 train_fraction=train_fraction,
                 tempo_deteccao=tempos.get(metodo),
                 erro=erro_metodo,
+                frac_refratario=frac_refratario,
             )
             if linha["erro"] and not erro_metodo:
                 falhas.append(
@@ -226,6 +252,15 @@ def avaliar_serie(
         if c.startswith(("score_", "anomalia_")) and c != "anomalia_real"
     ]
     return linhas, resultado[colunas_saida].copy(), falhas
+
+
+def _descricao_pos_processamento(frac_refratario: float | None) -> str:
+    if frac_refratario is None:
+        return "nenhum (decisão por ponto pontuada diretamente)"
+    return (
+        "src.alarmes.pontos_para_alarmes: 1 alarme por evento (sequência de pontos "
+        f"marcados) + refratário de round({frac_refratario}·n) pontos"
+    )
 
 
 def _vencedores(nab_scores: pd.DataFrame) -> pd.DataFrame:
@@ -262,6 +297,7 @@ def run_etapa1(
     train_fraction: float = 0.15,
     perfil: str = "standard",
     limit: int | None = None,
+    frac_refratario: float | None = FRAC_REFRATARIO_PADRAO,
 ) -> dict:
     processed_dir = _resolver(processed_dir)
     output_dir = _resolver(output_dir)
@@ -289,6 +325,7 @@ def run_etapa1(
                 contamination=contamination,
                 train_fraction=train_fraction,
                 perfil=perfil,
+                frac_refratario=frac_refratario,
             )
         except Exception as exc:  # noqa: BLE001 — série inteira falhou (I/O, rótulos)
             todas_falhas.append(
@@ -323,6 +360,8 @@ def run_etapa1(
         "contamination": contamination,
         "train_fraction": train_fraction,
         "perfil": perfil,
+        "frac_refratario": frac_refratario,
+        "pos_processamento": _descricao_pos_processamento(frac_refratario),
         "tempo_total_s": round(tempo_total, 1),
         "tempo_medio_por_serie_s": round(tempo_total / max(series_ok, 1), 1),
         "n_linhas_nab_scores": int(len(nab_scores)),
@@ -351,6 +390,11 @@ def parse_args():
     parser.add_argument("--train-fraction", type=float, default=0.15)
     parser.add_argument("--perfil", default="standard")
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument(
+        "--frac-refratario", type=float, default=FRAC_REFRATARIO_PADRAO,
+        help="Período refratário após cada alarme, como fração de n (0 = só dedup "
+        "de eventos). Ver src/alarmes.py.",
+    )
     return parser.parse_args()
 
 
@@ -364,4 +408,5 @@ if __name__ == "__main__":
         train_fraction=args.train_fraction,
         perfil=args.perfil,
         limit=args.limit,
+        frac_refratario=args.frac_refratario,
     )

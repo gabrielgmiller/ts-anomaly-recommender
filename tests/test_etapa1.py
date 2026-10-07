@@ -143,3 +143,43 @@ def test_run_etapa1_registra_falha_de_metodo(ambiente_etapa1, monkeypatch):
     assert linhas_kde["score_normalizado"].isna().all()
     # os demais métodos seguiram normalmente
     assert nab[nab["metodo"] == "zscore"]["score_normalizado"].notna().any()
+
+
+def test_run_etapa1_registra_pontos_e_alarmes(ambiente_etapa1):
+    resumo = run_etapa1.run_etapa1(
+        nab_source=ambiente_etapa1["nab"],
+        processed_dir=ambiente_etapa1["processed"],
+        output_dir=ambiente_etapa1["out"],
+        frac_refratario=0.005,
+    )
+    nab = pd.read_csv(ambiente_etapa1["out"] / "nab_scores.csv")
+
+    assert resumo["frac_refratario"] == 0.005
+    assert (nab["frac_refratario"] == 0.005).all()
+    assert (nab["n_alarmes"] <= nab["n_anomalias_detectadas"]).all()
+
+
+def _linha_nab_evento_longo_fora_da_janela(frac_refratario):
+    n = 1_000
+    timestamps = pd.date_range("2020-01-01", periods=n, freq="h")
+    decisao = np.zeros(n, dtype=bool)
+    decisao[300:400] = True  # 1 evento de 100 pontos, fora da janela
+    decisao[700] = True  # acerto dentro da janela
+    resultado = pd.DataFrame({"timestamp": timestamps, "anomalia_x": decisao})
+    return run_etapa1._linha_nab(
+        slug="s", categoria="c", chave_rotulo="s", n_obs=n, metodo="x",
+        forma="rigido", perfil="standard", resultado=resultado,
+        coluna_decisao="anomalia_x", windows=[(timestamps[650], timestamps[749])],
+        frac_refratario=frac_refratario,
+    )
+
+
+def test_linha_nab_conta_evento_longo_como_um_alarme():
+    por_ponto = _linha_nab_evento_longo_fora_da_janela(None)
+    com_alarmes = _linha_nab_evento_longo_fora_da_janela(0.0)
+
+    assert por_ponto["n_alarmes"] == por_ponto["n_anomalias_detectadas"] == 101
+    assert com_alarmes["n_anomalias_detectadas"] == 101
+    assert com_alarmes["n_alarmes"] == 2
+    # 100 FPs viram 1: o score sobe e fica acima do nulo.
+    assert por_ponto["score_normalizado"] < 0 < com_alarmes["score_normalizado"]
