@@ -15,7 +15,69 @@ anomalias tende a funcionar melhor — em vez de depender de um único
 algoritmo fixo. A validação é feita comparando os métodos contra rótulos
 reais do NAB.
 
-## Estado atual (TCC-II, ago/26)
+## Resumo: onde estamos (06/10/2026)
+
+Posição frente ao cronograma do TCC-II (Tabela 2 do projeto do TCC-I):
+
+| período | atividade | situação |
+|---|---|---|
+| ago/26 (1) | Preparação e padronização do NAB | ✅ 24 séries + 28 extras |
+| ago/26 (2) | Núcleo inicial de detectores e validação unitária | ✅ |
+| set/26 (1) | Conclusão dos candidatos; hiperparâmetros e limiares | ✅ 19 métodos × 3 formas de limiarização |
+| set/26 (2) | Execução dos experimentos nas séries elegíveis | ✅ Etapa 1 no NAB, NAB extra e UCR (250 séries) |
+| out/26 (1) | Seleção de finalistas e meta-características | ✅ Fase C (Friedman + Nemenyi, finalistas) + base de conhecimento |
+| out/26 (2) | Treinamento e validação do recomendador | ✅ Fase D: recomendador validado contra 5 baselines (ressalvas abaixo) |
+| nov/26 (1) | Análise estatística, discussão e limitações | ⏳ próximo |
+| nov/26 (2) | Revisão final, repositório e defesa | ⏳ |
+
+**O que temos até agora:** pipeline completo e reproduzível, desde a série
+bruta até a recomendação. São 19 detectores e 3 formas de limiarização,
+pontuados pelo NAB Score por série em 299 séries (NAB 24 + 28 extras + UCR
+247), além da comparação estatística entre métodos, da seleção de
+finalistas e de dois recomendadores:
+- **Recomendador por similaridade** (Fase D, abordagem principal): melhor
+  ordem completa dos 19 métodos (Spearman 0.70 contra 0.44 do melhor
+  baseline, Wilcoxon p ≤ 2e-4), mas no top-1/top-6 **empata** com os
+  baselines fortes.
+- **Meta-aprendiz** (HistGradientBoosting): acurácias LOSO provavelmente
+  infladas por vazamento (`taxa_anomalia_rotulada` vem dos rótulos).
+
+## Próximos passos
+
+Experimento (fechar antes de escrever os resultados):
+1. **Séries não informativas.** Só 68 das 299 séries têm alguma opção com
+   score > 0; no UCR, 221 de 247 premiam o método que ficou em silêncio.
+   Decidir o tratamento: avaliar e reportar só as informativas, restringir
+   as vizinhas à base informativa (`--base informativas` já existe) ou
+   revisar `contamination=0.01` para séries com uma única anomalia.
+2. **Vazamento no meta-aprendiz.** Retreinar `treinar_meta_aprendiz.py` sem
+   `taxa_anomalia_rotulada` e atualizar os números da seção "Meta-aprendiz".
+   Outra opção é descartá-lo em favor do classificador HGB que já entra
+   como baseline do recomendador.
+3. **Definir qual recomendador vai para a monografia** e como apresentar o
+   empate no top-k, já que o "regret" (perda de desempenho) é um dos
+   resultados esperados no TCC-I.
+
+Documentação do repositório:
+4. Atualizar textos defasados: `CLAUDE.md` (ainda lista Fase C e
+   meta-aprendiz como pendentes e o UCR como não decidido), a seção "Relação
+   com o TCC" (ainda fala em 271 séries) e a pendência de
+   `forca_tendencia`/`forca_sazonalidade` na seção UCR, que já foi
+   resolvida na seção do meta-aprendiz.
+5. Atualizar `notebooks/04_metodos_chandola_completo.ipynb` dos 15 para os 19
+   métodos (ou marcá-lo como histórico).
+
+Monografia e defesa:
+6. **nov/26 (1):** capítulos de resultados e discussão, com as tabelas e
+   figuras de `results/etapa1*/comparacao_estatistica/`,
+   `results/etapa1/selecao_finalistas/` e `results/recomendador/`, mais as
+   limitações (séries não informativas, número de séries independentes,
+   diferença entre NAB e UCR, foco univariado).
+7. **nov/26 (2):** revisão final, verificar a reprodutibilidade do zero
+   (`pytest` + scripts na ordem da seção "Como preparar e executar") e
+   preparar a apresentação da defesa.
+
+## Estado atual (TCC-II, detalhado)
 
 - **Os 19 métodos de detecção candidatos estão implementados** em
   `src/anomaly_methods.py`, organizados pela taxonomia de Chandola et al.
