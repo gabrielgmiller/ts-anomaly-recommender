@@ -666,6 +666,73 @@ para `nab_score.py` faz parte da Etapa 1 (rodar os 19 métodos nas 24
 séries), para que a matriz série×método já saia na métrica prometida no
 relatório em vez de precisar ser recalculada depois.
 
+### Piloto de alarmes (07/10/2026)
+
+`python piloto_alarmes.py` — 20 séries UCR (estratificadas por tipo no
+nome: 12 original, 7 DISTORTED, 1 NOISE; seed 42) + 5 do NAB (1 por
+categoria sorteada), repontuadas a partir de `results/etapa1*/deteccoes/`
+(sem re-rodar detector, sem escrever em `results/etapa1*/`). `atual` = scores
+gravados; `sem_pos` = nova janela/probation sem alarmes (controle; no NAB
+reproduz `atual` com diferença máxima de 2e-12); `frac=<f>` = com alarmes.
+"Vencedor mudou" compara o vencedor efetivo (`nulo` se nenhum método tem
+score > 0) com o de `atual`.
+
+| fonte | forma | config | séries | melhor > 0 | mediana score | mediana vencedor | mínimo | mediana alarmes | vencedor mudou |
+|---|---|---|---|---|---|---|---|---|---|
+| NAB | adaptativo | atual | 5 | 4 | -738.3 | 25.7 | -4.65e+03 | 313 | 0/5 |
+| NAB | adaptativo | sem_pos | 5 | 4 | -738.3 | 25.7 | -4.65e+03 | 313 | 0/5 |
+| NAB | adaptativo | frac=0 | 5 | 4 | -208.9 | 66.3 | -2.26e+03 | 89 | 1/5 |
+| NAB | adaptativo | frac=0.005 | 5 | 4 | -38.2 | 82.9 | -351 | 43 | 0/5 |
+| NAB | adaptativo | frac=0.01 | 5 | 5 | -3.0 | 82.9 | -166 | 29 | 1/5 |
+| NAB | adaptativo | frac=0.02 | 5 | 5 | 24.7 | 82.9 | -82.5 | 22 | 1/5 |
+| NAB | fuzzy | atual | 5 | 3 | -1020.3 | 3.9 | -8.85e+03 | 373 | 0/5 |
+| NAB | fuzzy | sem_pos | 5 | 3 | -1020.3 | 3.9 | -8.85e+03 | 373 | 0/5 |
+| NAB | fuzzy | frac=0 | 5 | 5 | -296.9 | 56.5 | -3.41e+03 | 151 | 4/5 |
+| NAB | fuzzy | frac=0.005 | 5 | 5 | -69.5 | 67.4 | -473 | 49 | 4/5 |
+| NAB | fuzzy | frac=0.01 | 5 | 5 | -20.9 | 71.4 | -242 | 38 | 3/5 |
+| NAB | fuzzy | frac=0.02 | 5 | 5 | 17.9 | 77.3 | -75.9 | 27 | 3/5 |
+| NAB | rigido | atual | 5 | 5 | -44.0 | 87.6 | -1.59e+04 | 59 | 0/5 |
+| NAB | rigido | sem_pos | 5 | 5 | -44.0 | 87.6 | -1.59e+04 | 59 | 0/5 |
+| NAB | rigido | frac=0 | 5 | 5 | -10.6 | 87.6 | -956 | 26 | 1/5 |
+| NAB | rigido | frac=0.005 | 5 | 5 | 29.6 | 87.6 | -137 | 14 | 1/5 |
+| NAB | rigido | frac=0.01 | 5 | 5 | 33.9 | 87.6 | -114 | 12 | 1/5 |
+| NAB | rigido | frac=0.02 | 5 | 5 | 45.7 | 88.4 | -74.9 | 11 | 1/5 |
+| UCR | adaptativo | atual | 20 | 0 | -13925.8 | -22.0 | -2.99e+05 | 2726.5 | 0/20 |
+| UCR | adaptativo | sem_pos | 20 | 1 | -7620.9 | -21.9 | -1.89e+05 | 2726.5 | 1/20 |
+| UCR | adaptativo | frac=0 | 20 | 8 | -1683.9 | 0.0 | -3.53e+04 | 730.5 | 8/20 |
+| UCR | adaptativo | frac=0.005 | 20 | 10 | -287.3 | 2.4 | -755 | 167 | 10/20 |
+| UCR | adaptativo | frac=0.01 | 20 | 10 | -103.7 | 2.4 | -330 | 91 | 10/20 |
+| UCR | adaptativo | frac=0.02 | 20 | 13 | -14.7 | 29.3 | -121 | 47 | 13/20 |
+| UCR | fuzzy | atual | 20 | 0 | -17629.8 | -22.0 | -1.13e+06 | 3485.5 | 0/20 |
+| UCR | fuzzy | sem_pos | 20 | 0 | -10916.8 | -5.5 | -7.15e+05 | 3485.5 | 0/20 |
+| UCR | fuzzy | frac=0 | 20 | 3 | -1721.5 | 0.0 | -5.29e+04 | 717 | 3/20 |
+| UCR | fuzzy | frac=0.005 | 20 | 4 | -311.7 | 0.0 | -753 | 172.5 | 4/20 |
+| UCR | fuzzy | frac=0.01 | 20 | 6 | -118.4 | 0.0 | -333 | 92 | 6/20 |
+| UCR | fuzzy | frac=0.02 | 20 | 12 | -19.1 | 12.2 | -122 | 48 | 12/20 |
+| UCR | rigido | atual | 20 | 0 | -1042.2 | 0.0 | -4.94e+06 | 202 | 0/20 |
+| UCR | rigido | sem_pos | 20 | 2 | -761.6 | 0.0 | -3.13e+06 | 202 | 2/20 |
+| UCR | rigido | frac=0 | 20 | 11 | -245.1 | 43.7 | -2.31e+04 | 80 | 11/20 |
+| UCR | rigido | frac=0.005 | 20 | 16 | -72.3 | 49.2 | -619 | 40 | 16/20 |
+| UCR | rigido | frac=0.01 | 20 | 16 | -39.8 | 60.8 | -300 | 30 | 16/20 |
+| UCR | rigido | frac=0.02 | 20 | 18 | 0.0 | 66.3 | -107 | 21 | 18/20 |
+
+Leitura:
+- **UCR:** com `frac=0.01`, as séries com algum método acima do nulo vão de
+  0/20 para 16/20 (rígido), 10/20 (adaptativo) e 6/20 (fuzzy). Os
+  vencedores que surgem são variados (rígido: mahalanobis 5, cusum 4,
+  autoencoder 3, pca 2, ...), não um único método. A janela/probation
+  sozinhos (`sem_pos`) quase não mudam o quadro (0→2 no rígido) — o efeito
+  vem dos alarmes.
+- **Piso do score:** o mínimo cai de −4,9·10⁶ para −300 (`frac=0.01`). Isso
+  é em parte **mecânico**: o refratário limita os alarmes a ≈ 1/frac por
+  série (máximo observado: 100 com 0,01; 50 com 0,02), o que limita o pior
+  score possível. Com `frac=0` (só dedup) o mínimo ainda chega a −2·10⁴/
+  −5·10⁴.
+- **NAB:** mesma direção, menos intensa (já eram 5/5, 4/5 e 3/5
+  informativas; fuzzy vai a 5/5).
+- Etapa 1 completa **não** foi re-rodada com o pós-processamento; os
+  resultados em `results/etapa1*/` continuam sendo os da pontuação antiga.
+
 ## Separação ajuste/teste
 
 O relatório do TCC-I (`relatorio_anexoII.tex`, seção "Hiperparâmetros,

@@ -1,0 +1,46 @@
+{
+  "data": "2026-10-08T00:06:33+00:00",
+  "seed": 42,
+  "n_ucr": 20,
+  "n_nab": 5,
+  "estratos_ucr": {
+    "original": 12,
+    "DISTORTED": 7,
+    "NOISE": 1
+  },
+  "categorias_nab": [
+    "artificialWithAnomaly",
+    "realAdExchange",
+    "realKnownCause",
+    "realTraffic",
+    "realTweets"
+  ],
+  "fracs": [
+    0.0,
+    0.005,
+    0.01,
+    0.02
+  ],
+  "perfil": "standard",
+  "tempos_s": {
+    "sem_pos": 544.6,
+    "frac=0": 536.1,
+    "frac=0.005": 532.6,
+    "frac=0.01": 529.9,
+    "frac=0.02": 534.4
+  },
+  "n_linhas_com_erro_pontuacao_nova": 0,
+  "falhas": [],
+  "checagem_nab_sem_pos_igual_atual": {
+    "n_linhas": 285,
+    "max_dif_abs": 1.8189894035458565e-12
+  },
+  "versoes": {
+    "python": "3.13.0",
+    "numpy": "2.5.3",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "statsmodels": "0.14.6"
+  }
+}
