@@ -45,11 +45,15 @@ finalistas e de dois recomendadores:
 ## Próximos passos
 
 Experimento (fechar antes de escrever os resultados):
-1. **Séries não informativas.** Só 68 das 299 séries têm alguma opção com
-   score > 0; no UCR, 221 de 247 premiam o método que ficou em silêncio.
-   Decidir o tratamento: avaliar e reportar só as informativas, restringir
-   as vizinhas à base informativa (`--base informativas` já existe) ou
-   revisar `contamination=0.01` para séries com uma única anomalia.
+1. **Séries não informativas — tratado em 07-08/10/2026** com o
+   pós-processamento em alarmes (seção "NAB Score"): a Etapa 1 foi
+   repontuada com `frac_refratario=0.01` e as séries informativas foram de
+   68/299 para **241/302** (UCR: 26/247 → 191/250). **Fases C e D
+   (comparação estatística, finalistas, base de conhecimento, recomendador,
+   meta-aprendiz) ainda usam os números antigos e precisam ser refeitas.**
+   Antes disso, trocar a validação LOSO por *leave-one-group-out*: as 250
+   séries do UCR vêm de só 100 séries-base (46 famílias), e variantes
+   DISTORTED/NOISE da mesma série no treino inflam o LOSO.
 2. **Vazamento no meta-aprendiz.** Retreinar `treinar_meta_aprendiz.py` sem
    `taxa_anomalia_rotulada` e atualizar os números da seção "Meta-aprendiz".
    Outra opção é descartá-lo em favor do classificador HGB que já entra
@@ -567,8 +571,8 @@ no NAB Score (código vendorizado do NAB, `src/vendor/nab_sweeper.py`) — um
 caso degenerado da própria janela, documentado, sem interromper as demais
 (171 de 14250 linhas em `nab_scores.csv` ficam com `erro` preenchido;
 `nab_scores_validas.csv` é a mesma tabela sem essas 3 séries, usada pela
-Fase C). **Corrigido em 07/10/2026** (ainda não refletido em
-`results/etapa1_ucr/`, que é da rodada anterior): a causa era a janela de
+Fase C). **Corrigido em 07/10/2026** (refletido em `results/etapa1_ucr/`
+desde a repontuação de 08/10/2026 — 250/250 séries, 0 falhas): a causa era a janela de
 pontuação igual à região rotulada estrita — o `Sweeper` divide a distância
 pós-janela por `largura - 1`. Com a janela no padrão NAB (10% de n, ver
 abaixo) a largura nunca é 1, e `calcular_nab_score` passou a recusar
@@ -730,8 +734,53 @@ Leitura:
   −5·10⁴.
 - **NAB:** mesma direção, menos intensa (já eram 5/5, 4/5 e 3/5
   informativas; fuzzy vai a 5/5).
-- Etapa 1 completa **não** foi re-rodada com o pós-processamento; os
-  resultados em `results/etapa1*/` continuam sendo os da pontuação antiga.
+
+### Etapa 1 repontuada com alarmes (08/10/2026)
+
+`frac_refratario = 0.01` (fixado antes do piloto; justificativa: metade da
+janela mais estreita do NAB — 2% de n numa série com 5 anomalias — de modo
+que um FP logo antes da janela não apaga o acerto dentro dela; ranking dos
+métodos estável entre 0,005 e 0,01, Spearman 0,89–0,99 no piloto). 0,005 e
+0,02 ficam como análise de sensibilidade.
+
+**Nenhum detector foi re-rodado** — só a pontuação mudou:
+- UCR: `python run_etapa1_ucr.py --frac-refratario 0.01` (caminho de
+  retomada, 250/250 séries a partir de `deteccoes/`, 0 falhas, 87 min).
+  `nab_scores_validas.csv` regenerado (agora = todas as 250).
+- NAB e NAB extra: `python repontuar_etapa1_nab.py --frac-refratario 0.01`
+  (+ `--processed-dir data/processed_nab_extra --output-dir
+  results/etapa1_nab_extra`). Script novo porque **re-rodar
+  `run_etapa1.py` nesta máquina não reproduz as detecções do NAB-24**: elas
+  foram geradas no outro computador (Python 3.14, numpy 2.4.6, scipy
+  1.17.1, scikit-learn 1.9.0 × aqui 3.13 / 2.5.3 / 1.18.1 / 1.9.1), e LOF,
+  One-Class SVM e ARIMA trocam decisões perto do limiar (23/24 séries;
+  ~5 mil decisões da SVM). O NAB extra, gerado nesta máquina, se reproduz
+  sem nenhuma decisão trocada. Para isolar a mudança de pontuação, as
+  detecções originais (versionadas) foram mantidas. Checagem de
+  consistência do rígido recalibrado: NAB 0/336 divergências (igual ao
+  registro original), NAB extra 24/392 (igual ao original).
+  `resumo_execucao.json`/`resumo_limiarizacao.json` continuam descrevendo a
+  rodada de detecção; a repontuação está em `resumo_repontuacao.json`.
+
+| base | forma | antes: informativas | depois: informativas | antes: mediana | depois: mediana | antes: mínimo | depois: mínimo | antes: mediana alarmes/pontos | depois: mediana alarmes |
+|---|---|---|---|---|---|---|---|---|---|
+| NAB | adaptativo | 12/24 | 23/24 | -450.9 | 13.2 | -6280.0 | -253.0 | 283.5 | 38 |
+| NAB | fuzzy | 10/24 | 23/24 | -1031.4 | -1.9 | -24800.0 | -254.0 | 486 | 49 |
+| NAB | rigido | 21/24 | 24/24 | -55.7 | 35.8 | -23400.0 | -166.0 | 83 | 17 |
+| NAB extra | adaptativo | 9/28 | 22/28 | -774.4 | -11.6 | -26100.0 | -368.0 | 445.5 | 52 |
+| NAB extra | fuzzy | 6/28 | 24/28 | -1724.5 | -15.5 | -59200.0 | -373.0 | 827 | 56 |
+| NAB extra | rigido | 21/28 | 26/28 | -220.2 | 23.6 | -40700.0 | -357.0 | 149.5 | 24.5 |
+| UCR | adaptativo | 9/247 | 97/250 | -15595.4 | -152.0 | -439000.0 | -360.0 | 3102 | 89 |
+| UCR | fuzzy | 4/247 | 78/250 | -19125.7 | -162.6 | -1430000.0 | -364.0 | 3760.5 | 90 |
+| UCR | rigido | 24/247 | 187/250 | -1381.4 | -55.2 | -4940000.0 | -350.0 | 283 | 34 |
+
+"Informativas" = séries em que o melhor método da forma tem score > 0.
+Em qualquer forma: NAB 21 → 24/24, NAB extra 21 → 26/28, UCR 26/247 →
+191/250. Vencedores efetivos no UCR (rígido): nulo 63, mahalanobis 46,
+autoencoder 35, pca 27, cusum 15, grubbs 9, isolation_forest 9, ...; no
+adaptativo e no fuzzy o `cusum` é o vencedor mais frequente (34 e 48).
+Lembrete: o refratário limita os alarmes a ≈ 100 por série com 0,01, o que
+limita por construção o pior score (mínimo ≈ −370).
 
 ## Separação ajuste/teste
 

@@ -183,3 +183,33 @@ def test_linha_nab_conta_evento_longo_como_um_alarme():
     assert com_alarmes["n_alarmes"] == 2
     # 100 FPs viram 1: o score sobe e fica acima do nulo.
     assert por_ponto["score_normalizado"] < 0 < com_alarmes["score_normalizado"]
+
+
+def test_repontuar_sem_alarmes_reproduz_run_etapa1(ambiente_etapa1):
+    from repontuar_etapa1_nab import repontuar_etapa1_nab
+
+    out = ambiente_etapa1["out"]
+    run_etapa1.run_etapa1(
+        nab_source=ambiente_etapa1["nab"],
+        processed_dir=ambiente_etapa1["processed"],
+        output_dir=out,
+        frac_refratario=None,
+    )
+    original = pd.read_csv(out / "nab_scores.csv")
+
+    resumo = repontuar_etapa1_nab(
+        processed_dir=ambiente_etapa1["processed"],
+        output_dir=out,
+        labels_path=ambiente_etapa1["nab"] / "labels" / "combined_windows.json",
+        frac_refratario=None,
+    )
+    repontuado = pd.read_csv(out / "nab_scores.csv")
+
+    assert set(repontuado["forma_limiar"]) == {"rigido", "adaptativo", "fuzzy"}
+    assert resumo["n_linhas_nab_scores"] == 2 * 19 * 3
+    chave = ["serie", "metodo", "forma_limiar"]
+    juntos = original.merge(repontuado, on=chave, suffixes=("_orig", "_rep"))
+    assert len(juntos) == 2 * 19 * 2
+    assert np.allclose(
+        juntos["score_normalizado_orig"], juntos["score_normalizado_rep"], equal_nan=True
+    )

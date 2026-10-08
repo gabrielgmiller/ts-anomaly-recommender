@@ -41,10 +41,8 @@ import numpy as np
 import pandas as pd
 
 import run_etapa1_ucr
-from pontuar_limiarizacao import pontuar_serie as pontuar_fuzzy_nab
-from run_etapa1 import _linha_nab, versoes_bibliotecas
-from src.data_loader import load_nab_windows
-from src.detection_pipeline import METODOS
+from repontuar_etapa1_nab import pontuar_serie_de_deteccoes
+from run_etapa1 import versoes_bibliotecas
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 FRACS_PADRAO = [0.0, 0.005, 0.01, 0.02]
@@ -116,44 +114,15 @@ def pontuar_nab(
 ):
     """Rígido e adaptativo a partir de `deteccoes/`; fuzzy recalculado como
     em `pontuar_limiarizacao.py` (no NAB ele não é gravado em `deteccoes/`)."""
-    slug = linha_manifesto["slug"]
-    det = pd.read_csv(deteccoes_dir / f"{slug}.csv.gz", parse_dates=["timestamp"])
-    windows = load_nab_windows(labels_path, linha_manifesto["chave_rotulo"])
-    linhas = []
-    for metodo in METODOS:
-        for forma, coluna in [
-            ("rigido", f"anomalia_{metodo}"),
-            ("adaptativo", f"anomalia_{metodo}_adaptativo"),
-        ]:
-            linhas.append(
-                _linha_nab(
-                    slug=slug,
-                    categoria=linha_manifesto["categoria"],
-                    chave_rotulo=linha_manifesto["chave_rotulo"],
-                    n_obs=len(det),
-                    metodo=metodo,
-                    forma=forma,
-                    perfil=perfil,
-                    resultado=det,
-                    coluna_decisao=coluna,
-                    windows=windows,
-                    train_fraction=train_fraction,
-                    frac_refratario=frac,
-                )
-            )
-    linhas_fuzzy, *_ = pontuar_fuzzy_nab(
+    linhas, _ = pontuar_serie_de_deteccoes(
         linha_manifesto,
         deteccoes_dir=deteccoes_dir,
         labels_path=labels_path,
-        train_fraction=train_fraction,
-        perfil=perfil,
-        percentil_baixo=70.0,
-        percentil_alto=95.0,
-        corte_defuzzificacao=0.5,
-        contaminacao_consistencia=0.01,
         frac_refratario=frac,
+        perfil=perfil,
+        train_fraction=train_fraction,
     )
-    return linhas + linhas_fuzzy, []
+    return linhas, []
 
 
 def vencedores(scores: pd.DataFrame) -> pd.DataFrame:

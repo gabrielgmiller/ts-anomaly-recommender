@@ -279,3 +279,112 @@ foram fixadas antes da execução.
 > ≈ 1/frac por série, então parte da melhora do piso é mecânica. Com
 > frac=0 (só dedup) o piso ainda chega a −5·10⁴. Etapa 1 completa ainda
 > não re-rodada; falta fixar frac_refratario.
+
+---
+
+## 8. Escolha de `frac_refratario` (08/10/2026)
+
+Pergunta: qual fração usar? Decisão: **0,01**. Motivos:
+
+1. **Foi fixado antes do piloto.** Escolher 0,02 porque "deu mais
+   informativas" seria ajustar com base nos rótulos (o piloto é pontuado
+   com eles).
+2. **Justificativa que não depende dos scores.** Nas 24 séries do NAB, há
+   de 1 a 5 anomalias e as janelas ocupam de 2% a 10% de n (mediana de
+   5%). Com 0,02, o refratário fica do tamanho da janela mais estreita: um
+   FP logo antes dela pode apagar o acerto e o método é punido duas vezes
+   (FP + FN). Com 0,01, ele cobre no máximo metade dessa janela.
+3. **Estabilidade do ranking.** Correlação de Spearman entre a ordem média
+   dos 19 métodos em 0,01 e nas outras frações (piloto): com 0,005,
+   0,89–0,99; com 0,02, 0,75–0,95; com 0 (só dedup), 0,80–0,94. O ranking
+   é estável até 0,01 e começa a mudar em 0,02.
+
+0,005 e 0,02 ficam como análise de sensibilidade.
+
+## 9. Mais séries? (08/10/2026)
+
+Recomendação: **não buscar novas séries agora**. Verificação feita: as 250
+séries do UCR vêm de só **100 séries-base** (46 famílias; ex.:
+InternalBleeding 28, ECG 17, resperation 17). O LOSO atual retira uma série
+por vez, então variantes quase idênticas (DISTORTED/NOISE/original) ficam
+no treino e inflam o resultado do recomendador. A correção prioritária é
+validar retirando o grupo inteiro (leave-one-group-out). Bases candidatas
+óbvias (Yahoo, NASA) são as criticadas por Wu & Keogh, e o prazo de
+novembro é curto.
+
+## 10. Re-rodada da Etapa 1 com alarmes (08/10/2026)
+
+Comando autorizado: "pode rerodar a etapa 1 com alarmes".
+
+### Passo a passo
+
+1. Criei um diretório temporário com `labels/combined_windows.json`
+   (cópia de `data/raw/`), porque `run_etapa1.py` espera
+   `<nab-source>/labels/`.
+2. Rodei em sequência, em segundo plano: `run_etapa1.py` (NAB-24),
+   `pontuar_limiarizacao.py` (fuzzy NAB-24), os mesmos dois para o NAB
+   extra e `run_etapa1_ucr.py`, todos com `--frac-refratario 0.01`.
+3. **Problema encontrado:** `run_etapa1.py` re-roda os detectores. Ao
+   comparar as novas `deteccoes/` do NAB-24 com as versionadas no git, 23
+   de 24 séries tinham colunas diferentes (ARIMA, LOF, SVM, PCA). Trocas
+   de decisão: SVM 5.074, LOF 301 e, no adaptativo, LOF 677 e SVM 445.
+4. **Causa:** ambiente diferente. `resumo_execucao.json` original do NAB-24
+   registra Python 3.14.0, numpy 2.4.6, scipy 1.17.1 e scikit-learn 1.9.0
+   (outro computador); esta máquina tem 3.13.0, 2.5.3, 1.18.1 e 1.9.1. Os
+   detectores não mudaram no código para o NAB: `svm_max_treino` fica
+   desligado e `n_ajuste` não é usado. Confirmação: o NAB extra, gerado
+   originalmente nesta máquina, foi re-detectado com **0 decisões
+   trocadas** (só diferenças numéricas mínimas em kmeans e cblof).
+5. **Decisão:** não misturar mudança de detecção com mudança de
+   pontuação. Restaurei pelo git as `deteccoes/` e os
+   `resumo_execucao.json`/`resumo_limiarizacao.json` originais do NAB e do
+   NAB extra.
+6. Criei `repontuar_etapa1_nab.py`, que pontua as 3 formas a partir de
+   `deteccoes/` sem re-rodar detector. É o equivalente, no NAB, à retomada
+   do `run_etapa1_ucr.py`. A função `pontuar_serie_de_deteccoes` passou a
+   ser usada também pelo `piloto_alarmes.py`. Teste novo
+   (`test_repontuar_sem_alarmes_reproduz_run_etapa1`): repontuar sem
+   alarmes reproduz exatamente os scores do `run_etapa1.py`.
+7. Repontuei o NAB-24 (1.368 linhas, 0 erros, 45 s) e o NAB extra (1.596
+   linhas, 0 erros, 57 s). A checagem de consistência do rígido
+   recalibrado deu NAB 0/336 e NAB extra 24/392 divergências, idênticas
+   aos registros originais.
+8. UCR: `run_etapa1_ucr.py` usou o caminho de retomada nas 250 séries
+   (nenhum detector re-rodado). Resultado: 250/250 séries, 14.250 linhas,
+   **0 falhas** (os 171 ZeroDivisionError sumiram), 87 min.
+9. Regenerei `results/etapa1_ucr/nab_scores_validas.csv`; como não há mais
+   série com erro, ele é igual à tabela completa (250 séries).
+10. `pytest`: 213 testes passando.
+
+### Resultado (antes → depois)
+
+| base | forma | informativas | mediana score | mínimo | mediana alarmes (antes: pontos) |
+|---|---|---|---|---|---|
+| NAB | rígido | 21 → 24/24 | −55,7 → 35,8 | −2,3·10⁴ → −166 | 83 → 17 |
+| NAB | adaptativo | 12 → 23/24 | −451 → 13,2 | −6,3·10³ → −253 | 284 → 38 |
+| NAB | fuzzy | 10 → 23/24 | −1.031 → −1,9 | −2,5·10⁴ → −254 | 486 → 49 |
+| NAB extra | rígido | 21 → 26/28 | −220 → 23,6 | −4,1·10⁴ → −357 | 150 → 25 |
+| NAB extra | adaptativo | 9 → 22/28 | −774 → −11,6 | −2,6·10⁴ → −368 | 446 → 52 |
+| NAB extra | fuzzy | 6 → 24/28 | −1.725 → −15,5 | −5,9·10⁴ → −373 | 827 → 56 |
+| UCR | rígido | 24/247 → 187/250 | −1.381 → −55,2 | −4,9·10⁶ → −350 | 283 → 34 |
+| UCR | adaptativo | 9/247 → 97/250 | −15.595 → −152 | −4,4·10⁵ → −360 | 3.102 → 89 |
+| UCR | fuzzy | 4/247 → 78/250 | −19.126 → −163 | −1,4·10⁶ → −364 | 3.761 → 90 |
+
+Séries informativas em qualquer forma: NAB 21 → 24/24, NAB extra
+21 → 26/28 e UCR 26/247 → 191/250. No total, **68/299 → 241/302**.
+
+Vencedores efetivos no UCR: no rígido, nulo 63, mahalanobis 46,
+autoencoder 35, pca 27, cusum 15, grubbs 9, isolation_forest 9. No
+adaptativo, nulo 153, cusum 34, svm 20, iqr 10. No fuzzy, nulo 172,
+cusum 48, iqr 13.
+
+### Pendências depois da re-rodada
+
+- As Fases C e D (`comparacao_estatistica/`, `selecao_finalistas/`, base de
+  conhecimento, `recomendador/`, `meta_aprendiz/`) **ainda usam os scores
+  antigos** e precisam ser refeitas.
+- Antes de refazer a Fase D: trocar o LOSO por leave-one-group-out
+  (seção 9).
+- Para a monografia: registrar que as detecções do NAB-24 não são
+  reprodutíveis bit a bit em outro ambiente, e que por isso se repontuou
+  sobre as detecções versionadas.
