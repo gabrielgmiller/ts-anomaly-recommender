@@ -35,7 +35,10 @@ Metricas por serie e por k = 1..19 (k primeiras opcoes da lista):
   acerto@k  = alguma das k primeiras fica a ate 5 pontos do melhor real
   spearman  = ordem prevista dos 19 vs ordem real (melhor forma de cada metodo)
 Recortes: todas as series, informativas (alguma opcao com score > 0), NAB, UCR.
-Teste pareado de Wilcoxon (recomendador vs cada baseline) em regret@1, regret@6 e spearman.
+Teste pareado de Wilcoxon (recomendador vs cada baseline) em regret@1, regret@6 e spearman:
+  testes_wilcoxon.csv            1 par por serie (como antes)
+  testes_wilcoxon_por_grupo.csv  1 par por grupo (media das series do grupo) -- o teste
+                                 correto, ja que variantes da mesma serie nao sao independentes
 
 Uso:
     python validar_recomendador.py --base informativas
@@ -324,7 +327,22 @@ def resumir(por_serie: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(linhas)
 
 
-def testes_pareados(por_serie: pd.DataFrame) -> pd.DataFrame:
+def unidade_independente(agrupamento: str) -> str:
+    """Nivel de grupo usado como unidade dos testes pareados: variantes da
+    mesma serie-base nao sao pares independentes, mesmo quando a validacao
+    foi por serie (diagnostico); com 'familia', a propria familia."""
+    return "familia" if agrupamento == "familia" else "base"
+
+
+def grupo_por_serie(por_serie: pd.DataFrame, nivel: str) -> dict:
+    series = por_serie.drop_duplicates("serie")
+    return dict(zip(series["serie"], grupos(series["serie"], series["origem"], nivel)))
+
+
+def testes_pareados(por_serie: pd.DataFrame, grupo_de: dict | None = None) -> pd.DataFrame:
+    """Wilcoxon pareado recomendador vs cada baseline. Com `grupo_de`
+    (serie -> grupo), cada grupo vira UM par (media das diferencas das suas
+    series), para nao inflar n com variantes da mesma serie."""
     linhas = []
     for recorte in ["todas", "informativas"]:
         sub = RECORTES[recorte](por_serie)
@@ -334,6 +352,8 @@ def testes_pareados(por_serie: pd.DataFrame) -> pd.DataFrame:
             for metrica, sinal in metricas:
                 p = sub.pivot(index="serie", columns="abordagem", values=metrica)[["recomendador_knn", nome]].dropna()
                 dif = p["recomendador_knn"] - p[nome]
+                if grupo_de is not None:
+                    dif = dif.groupby(dif.index.map(grupo_de)).mean()
                 if (dif != 0).sum() == 0:
                     est, pv = np.nan, 1.0
                 else:
@@ -401,6 +421,8 @@ def main() -> None:
         por_serie = pd.read_csv(saida / "por_serie.csv")
         resumir(por_serie).to_csv(saida / "resumo.csv", index=False)
         testes_pareados(por_serie).to_csv(saida / "testes_wilcoxon.csv", index=False)
+        testes_pareados(por_serie, grupo_por_serie(por_serie, unidade_independente(args.agrupamento))).to_csv(
+            saida / "testes_wilcoxon_por_grupo.csv", index=False)
         plotar_curvas(por_serie, saida / "figuras" / "curvas_regret_acerto.png", titulo)
         print(f"resumo, testes e figura recalculados em {saida}")
         return
@@ -415,6 +437,8 @@ def main() -> None:
     resumo.to_csv(saida / "resumo.csv", index=False)
     testes = testes_pareados(por_serie)
     testes.to_csv(saida / "testes_wilcoxon.csv", index=False)
+    testes_grupo = testes_pareados(por_serie, grupo_por_serie(por_serie, unidade_independente(args.agrupamento)))
+    testes_grupo.to_csv(saida / "testes_wilcoxon_por_grupo.csv", index=False)
     plotar_curvas(por_serie, saida / "figuras" / "curvas_regret_acerto.png", titulo)
     final = config_final(base, args.base, args.agrupamento)
     final["frequencia_config_nos_folds"] = configs.groupby(["k", "peso"]).size().sort_values(ascending=False) \

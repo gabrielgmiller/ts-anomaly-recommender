@@ -56,3 +56,18 @@ def test_config_final_registra_agrupamento():
     final = vr.config_final(_base_com_gemeas(), "todas", "base")
     assert final["agrupamento"] == "base"
     assert final["n_grupos_base"] == 6
+
+
+def test_testes_pareados_por_grupo_usa_um_par_por_grupo():
+    base = _base_com_gemeas(n_bases=8)
+    por_serie, _ = vr.avaliar(base, "todas", np.random.default_rng(0), agrupamento="base")
+    por_serie_simples = vr.testes_pareados(por_serie)
+    por_grupo = vr.testes_pareados(por_serie, vr.grupo_por_serie(por_serie, "base"))
+    assert (por_serie_simples["n"] == 16).all()
+    assert (por_grupo["n"] == 8).all()
+
+
+def test_unidade_independente_nunca_e_a_serie():
+    assert vr.unidade_independente("serie") == "base"
+    assert vr.unidade_independente("base") == "base"
+    assert vr.unidade_independente("familia") == "familia"
