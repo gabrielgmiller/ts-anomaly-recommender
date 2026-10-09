@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gm · Recomendador</title>
+  <link rel="icon" href="gm.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <span class="logo" aria-hidden="true">gm</span>
+      <span class="produto">Recomendador</span>
+    </div>
+    <span class="base-info" id="base-info"></span>
+  </header>
+
+  <main>
+    <section class="abertura">
+      <h1>Qual detector usar nesta série?</h1>
+      <p class="sub">Envie uma série temporal. O recomendador compara o perfil dela com
+        as séries da base e ordena os 19 métodos de detecção de anomalias, sem precisar de rótulos.</p>
+    </section>
+
+    <section class="cartao" id="entrada">
+      <label class="soltar" id="soltar">
+        <input type="file" id="arquivo" accept=".csv,.txt,text/csv" hidden>
+        <span class="soltar-titulo">Arraste um CSV ou clique para escolher</span>
+        <span class="soltar-dica">Uma coluna numérica com os valores, em ordem. Até 64 MB.</span>
+      </label>
+      <div class="linha-exemplo">
+        <span class="rotulo">ou um exemplo</span>
+        <select id="exemplos" aria-label="Série de exemplo"><option value="">Escolha uma série…</option></select>
+      </div>
+      <div class="linha-coluna" id="linha-coluna" hidden>
+        <span class="rotulo">coluna</span>
+        <select id="coluna" aria-label="Coluna de valores"></select>
+      </div>
+    </section>
+
+    <p class="erro" id="erro" role="alert" hidden></p>
+
+    <section class="cartao" id="painel-serie" hidden>
+      <div class="cabecalho-painel">
+        <div>
+          <h2 id="nome-serie">Série</h2>
+          <p class="meta" id="meta-serie"></p>
+        </div>
+        <div class="legenda" id="legenda" hidden>
+          <span><i class="ponto-ajuste"></i>ajuste</span>
+          <span><i class="ponto-alarme"></i>alarme</span>
+        </div>
+      </div>
+      <div class="grafico-caixa">
+        <canvas id="grafico" height="240"></canvas>
+        <div class="dica-grafico" id="dica-grafico" hidden></div>
+      </div>
+      <p class="meta deteccao" id="meta-deteccao"></p>
+    </section>
+
+    <div class="aviso" id="aviso-base" hidden>
+      <div>
+        <strong>Esta série já faz parte da base.</strong>
+        <span id="aviso-texto"></span>
+      </div>
+      <label class="chave">
+        <input type="checkbox" id="excluir">
+        <span class="trilho"><span class="botao"></span></span>
+        <span>Excluir a série e as variantes</span>
+      </label>
+    </div>
+
+    <section class="cartao" id="painel-recomendacoes" hidden>
+      <div class="cabecalho-painel">
+        <div>
+          <h2>Métodos recomendados</h2>
+          <p class="meta" id="meta-recomendacoes"></p>
+        </div>
+        <button class="botao-texto" id="mostrar-todos" type="button">Mostrar os 19</button>
+      </div>
+      <ol class="lista" id="lista"></ol>
+      <p class="nota">Clique num método para rodá-lo nesta série e ver os alarmes.</p>
+    </section>
+
+    <details class="cartao vizinhos" id="painel-vizinhos" hidden>
+      <summary>Séries parecidas usadas na recomendação</summary>
+      <ul id="lista-vizinhos"></ul>
+    </details>
+  </main>
+
+  <footer class="rodape">
+    <span><span class="logo pequeno" aria-hidden="true">gm</span> Gabriel Miller · TCC, Engenharia de Computação, UFOP</span>
+    <span id="rodape-config"></span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
