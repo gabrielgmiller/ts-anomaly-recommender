@@ -1,11 +1,17 @@
 {
   "forma_limiar": "adaptativo",
-  "n_series": 271,
-  "n_metodos_distintos_vencedores": 12,
-  "acuracia_loso": 0.7306273062730627,
+  "validacao": "leave-one-group-out (base)",
+  "series": "informativas (score_vencedor > 0)",
+  "n_series": 120,
+  "n_series_nab": 23,
+  "n_series_ucr": 97,
+  "n_grupos": 70,
+  "n_metodos_distintos_vencedores": 15,
+  "acuracia": 0.4083333333333333,
+  "acuracia_maioria": 0.3,
+  "classe_mais_frequente": "cusum",
   "metodos_nunca_previstos": [
-    "cblof",
-    "cusum",
-    "kmeans"
+    "autoencoder",
+    "histogram"
   ]
 }

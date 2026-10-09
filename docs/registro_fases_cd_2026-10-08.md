@@ -144,3 +144,181 @@ Ver a resposta ao Gabriel em 08/10/2026. Resumo:
   gêmeas nunca juntas entre treino e teste.
 
 `pytest`: **228 testes passando**.
+
+## 6. Execução
+
+### Passo 1. Comparação estatística (Friedman + Nemenyi)
+
+Comandos:
+```
+python comparar_metodos.py
+python comparar_metodos.py --nab-scores results/etapa1_ucr/nab_scores_validas.csv \
+    --saida results/etapa1_ucr/comparacao_estatistica
+```
+
+O Friedman é significativo nas 6 combinações (base × forma). Estatística
+χ²: NAB 157 → 73 (rígido), 201 → 172 (adaptativo), 128 → 149 (fuzzy);
+UCR (agora 250 séries) 1.547 → 1.368, 2.090 → 1.324, 1.510 → 1.576.
+
+Cinco primeiros por rank médio (antes → depois):
+
+| base | forma | antes | depois |
+|---|---|---|---|
+| NAB | rígido | grubbs, zscore, gmm, arima, knn | zscore, grubbs, mahalanobis, knn, autoencoder |
+| NAB | adaptativo | svm, grubbs, zscore, regressao, iqr | pca, svm, mahalanobis, grubbs, zscore |
+| NAB | fuzzy | iqr, cblof, knn, grubbs, zscore | cusum, mahalanobis, autoencoder, iqr, pca |
+| UCR | rígido | grubbs, zscore, cblof, arima, gmm | autoencoder, mahalanobis, pca, grubbs, isolation_forest |
+| UCR | adaptativo | iqr, media_movel, svm, kmeans, arima | cusum, svm, iqr, regressao, grubbs |
+| UCR | fuzzy | iqr, cblof, knn, arima, media_movel | cusum, iqr, regressao, mahalanobis, zscore |
+
+Leitura: com a pontuação por ponto, ganhavam os métodos que **marcam pouco**
+(grubbs e zscore, de corte teórico fixo, e iqr no fuzzy), porque cada
+ponto marcado custava ≈ −0,11. Com alarmes, sobem métodos que detectam de
+fato (mahalanobis, autoencoder, pca, cusum), e **NAB e UCR passam a
+concordar** no rígido e no fuzzy. A conclusão anterior do README ("grubbs
+e zscore lideram no rígido, iqr domina no fuzzy") deixa de valer.
+
+### Passo 2. Seleção de finalistas (NAB-24)
+
+Comando: `python selecionar_finalistas.py` (parâmetros padrão).
+
+- Forma escolhida por método: igual à anterior, exceto `cusum` e `iqr`,
+  que passaram de adaptativo para fuzzy.
+- Eliminados como inferiores: antes 8 (media_movel, mahalanobis, iqr,
+  regressao, histogram, autoencoder, pca, cusum); agora 2 (iqr,
+  media_movel). Sobram 18 candidatos.
+- **Pool final (k=6)**: antes, grubbs, regressao, isolation_forest,
+  mahalanobis, kmeans, knn; **agora, grubbs, svm (adaptativo), zscore,
+  autoencoder, lof, media_movel**. O cotovelo pela regra continua em k=8,
+  com cobertura máxima alcançável de 92% (antes 96%).
+
+### Passo 3. Base de conhecimento
+
+Comando: `python construir_base_conhecimento.py`.
+
+- 302 séries (52 NAB + 250 UCR), 241 informativas. Antes eram 299 séries
+  e 68 informativas.
+- Entraram as 3 séries *resperation2* que antes falhavam. Os perfis das
+  299 séries antigas são **idênticos** (diferença máxima 0,0); só
+  `desempenho.csv` mudou.
+
+### Passo 4. Recomendador por similaridade
+
+Cinco rodadas de `validar_recomendador.py`, cada uma com 6 a 9 min:
+
+| comando | pasta de saída | papel |
+|---|---|---|
+| `--base informativas` | `base_informativas/` | principal (vizinhas só informativas) |
+| `--base todas` | `base_todas/` | principal (configuração do README) |
+| `--base todas --agrupamento familia` | `base_todas_grupo_familia/` | sensibilidade |
+| `--base todas --agrupamento serie` | `base_todas_grupo_serie/` | diagnóstico (LOSO antigo) |
+| `--base informativas --agrupamento serie` | `base_informativas_grupo_serie/` | diagnóstico |
+
+A primeira tentativa usou `/usr/bin/time` para medir o tempo. Ele não
+existe neste bash, então o script não chegou a rodar; refiz medindo com
+`date`.
+
+**Mudança adicional, decidida durante a execução.** O Wilcoxon de
+`testes_wilcoxon.csv` usa um par por série (302), mas as séries formam só
+146 grupos independentes, então os p-valores ficam otimistas. Acrescentei
+a `validar_recomendador.py`:
+- `unidade_independente(agrupamento)`, que devolve `base`, ou `familia` na
+  pasta de sensibilidade (nunca `serie`);
+- `grupo_por_serie(...)`;
+- o parâmetro `grupo_de` em `testes_pareados`, que tira a média das
+  diferenças dentro de cada grupo antes do teste.
+
+A saída nova é `testes_wilcoxon_por_grupo.csv`. Ela foi aplicada às 5
+pastas com `--so-resumo`, sem refazer a validação. 2 testes novos.
+
+Resultados (recorte "todas", 302 séries):
+
+| validação | regret@1 kNN | regret@1 baselines | regret@6 kNN | Spearman kNN | Spearman baselines |
+|---|---|---|---|---|---|
+| `serie` (LOSO antigo) | 34,4 | 41,7 (melhor) | 7,4 | 0,65 | 0,49 (melhor) |
+| **`base`** | **38,3** | 48,6–50,3 | 9,4 | **0,61** | 0,36–0,49 |
+| `familia` | 55,9 | 49,1–66,3 | 15,1 | 0,45 | 0,31–0,49 |
+
+Configuração final (`base_todas/config_final.json`, usada pelo
+`recomendar.py`): k = 15, peso por distância, 146 grupos.
+
+Wilcoxon com 1 par por grupo:
+- **`base` (146 grupos):** o kNN é melhor que todos os 4 baselines em
+  regret@1 (p entre 0,0006 e 0,0244) e em Spearman (p < 10⁻⁴). Em regret@6
+  não há diferença (p entre 0,185 e 0,897).
+- **`familia` (74 grupos):** o kNN é **pior** que ranking global,
+  vencedor frequente e pool da Fase C em regret@1 (p entre 0,0036 e
+  0,0058); empata com o HGB em regret@1 (p = 0,13); em Spearman empata
+  com todos, exceto o HGB, que ele supera (p = 0,002).
+
+Leitura:
+1. Com a validação correta, o recomendador **continua superando** os
+   baselines no top-1 e na ordem completa. A inflação do LOSO era moderada
+   (Spearman 0,65 → 0,61; regret@1 34,4 → 38,3).
+2. **Limitação nova e importante:** a vantagem depende de existir na base
+   uma série da mesma família. Para um tipo de sinal inédito, o
+   recomendador é pior que simplesmente usar o ranking global.
+3. Os regrets não são comparáveis com os de 30/09, porque a pontuação
+   mudou.
+
+### Passo 5. Meta-aprendiz
+
+Comandos:
+```
+python treinar_meta_aprendiz.py
+python treinar_meta_aprendiz.py --agrupamento serie --saida results/meta_aprendiz/diagnostico_loso
+```
+
+| forma | séries (NAB+UCR) | grupos | acurácia LOGO | classe majoritária | LOSO (diag.) | antigo |
+|---|---|---|---|---|---|---|
+| rígido | 211 (24+187) | 109 | 33,2% | 23,2% (mahalanobis) | 44,5% | 69,4% |
+| adaptativo | 120 (23+97) | 70 | 40,8% | 30,0% (cusum) | 50,8% | 73,1% |
+| fuzzy | 101 (23+78) | 63 | 45,5% | 53,5% (cusum) | 51,5% | 78,6% |
+
+- As features mais importantes são `acf1`, `ruido_desvio_padrao`,
+  `adf_estatistica` e `n_observacoes`; `origem_ucr` tem importância 0.
+- No fuzzy, o modelo é **pior que a classe majoritária**.
+- O LOSO infla ~10 pontos sozinho. O resto da queda em relação ao antigo
+  vem da remoção da feature vazada e do novo rótulo; esses dois efeitos
+  não foram separados.
+
+### Passo 6. Documentação
+
+- `results/etapa1/comparacao_estatistica/RESULTADOS.md`,
+  `results/etapa1_ucr/comparacao_estatistica/RESULTADOS.md` e
+  `results/meta_aprendiz/RESULTADOS.md` reescritos. Os números foram
+  extraídos dos arquivos de saída por script, não digitados à mão.
+- README: seções da Fase C, da seleção de finalistas, da Fase C do UCR, do
+  recomendador e do meta-aprendiz, e os itens 1 a 3 dos próximos passos.
+  Na revisão, corrigi números que eu tinha escrito errado na primeira
+  versão da tabela do README (intervalos dos baselines e dois p-valores).
+
+## 7. Conclusões para a monografia
+
+1. **A pontuação por ponto distorcia o ranking dos métodos**, favorecendo
+   os que marcam pouco (grubbs, zscore, iqr). Com alarmes, NAB e UCR
+   concordam nos líderes (mahalanobis, autoencoder e pca no rígido; cusum
+   no fuzzy).
+2. **O recomendador por similaridade é a abordagem principal.** Sob
+   validação por grupo, ele supera todos os baselines em regret@1 e
+   Spearman e empata em regret@6.
+3. **Ele não generaliza para tipos de sinal inéditos** (`familia`). Isso
+   precisa aparecer como limitação.
+4. **O meta-aprendiz por classificação é fraco** (no fuzzy, abaixo da
+   classe majoritária) e deve ser apresentado como contraste.
+5. As estatísticas que tratam as 250 séries do UCR como independentes
+   (Friedman da Fase C, Wilcoxon por série) são otimistas. Nas
+   comparações do recomendador, use os testes por grupo.
+
+## 8. Pendências
+
+- O Friedman da Fase C no UCR continua tratando as séries como
+  independentes. A ordem dos ranks não muda, mas os p-valores são
+  otimistas. Um Friedman sobre médias por grupo seria a versão correta;
+  ainda não foi feito.
+- O meta-aprendiz não usa o NAB extra (falta calcular as
+  meta-características).
+- `selecionar_finalistas.py` continua só no NAB-24, como antes.
+- Os números do resumo do topo do README ("Resumo: onde estamos") e da
+  seção "Relação com o TCC" ainda citam o estado antigo em alguns pontos;
+  revisar junto com a escrita da monografia.

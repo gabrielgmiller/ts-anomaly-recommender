@@ -1,121 +1,60 @@
-# Fase C — Comparação estatística entre os 19 métodos (Friedman + Nemenyi)
+# Fase C — Comparação estatística entre os 19 métodos (Friedman + Nemenyi), NAB-24
 
-Documento de apoio à leitura dos resultados gerados por `comparar_metodos.py`
-sobre `results/etapa1/nab_scores.csv`. Não substitui a análise que vai pra
-monografia (`Texto/diario_execucao_tcc2.md`, fora deste repositório) — é um
-resumo local de "o que foi feito, o que saiu, o que significa", pra
-referência rápida antes de decidir os próximos passos.
+**Atualizado em 08/10/2026** com a pontuação nova da Etapa 1 (alarmes
+esparsos, `frac_refratario = 0,01`; ver `docs/registro_alarmes_2026-10-07.md`
+e `docs/registro_fases_cd_2026-10-08.md`). A versão anterior deste arquivo
+(pontuação por ponto) está no histórico do git.
+
+Gerado por `python comparar_metodos.py` sobre `results/etapa1/nab_scores.csv`.
 
 ## O que foi feito
 
-Para cada uma das 3 formas de limiarização (`rigido`, `adaptativo`, `fuzzy`)
-disponíveis em `nab_scores.csv`, separadamente:
+Para cada forma de limiarização (`rigido`, `adaptativo`, `fuzzy`), em
+separado:
 
-1. Montada uma matriz **série (24 linhas) × método (19 colunas)** de
-   `score_normalizado` (NAB Score).
-2. Teste de **Friedman** (`scipy.stats.friedmanchisquare`) — testa a
-   hipótese nula de que os 19 métodos têm desempenho igual, tratando cada
-   série como um bloco pareado (mesma lógica de um teste não-paramétrico de
-   medidas repetidas).
-3. Como o Friedman rejeitou a hipótese nula nas 3 formas, post-hoc de
-   **Nemenyi** (`scikit_posthocs.posthoc_nemenyi_friedman`) — compara todos
-   os pares de métodos e diz quais são estatisticamente indistinguíveis
-   (p ≥ 0.05) e quais não são.
-4. **Rank médio** por método nas 24 séries (1 = melhor série a série, 19 =
-   pior) — é o que ordena os diagramas de diferença crítica.
+1. matriz **série (24) × método (19)** de `score_normalizado`;
+2. teste de **Friedman**, com cada série como bloco pareado;
+3. post-hoc de **Nemenyi** (`scikit_posthocs.posthoc_nemenyi_friedman`);
+4. **rank médio** por método (1 = melhor), que ordena os diagramas de
+   diferença crítica em `figuras/`.
 
-Nada disso reprocessa os detectores nem os scores da Etapa 1 — é uma
-camada de análise só sobre a matriz já calculada.
+Nenhum detector foi re-rodado.
 
-## Resultado do teste de Friedman
+## Friedman
 
-| forma de limiarização | χ² | p-valor | conclusão |
+| forma | χ² | p-valor | antes (pontuação por ponto) |
 |---|---|---|---|
-| rígido | 157.31 | 2.8 × 10⁻²⁴ | métodos **não** são equivalentes |
-| adaptativo | 200.95 | 6.5 × 10⁻³³ | métodos **não** são equivalentes |
-| fuzzy | 127.48 | 1.6 × 10⁻¹⁸ | métodos **não** são equivalentes |
+| rígido | 73,20 | 1,3 × 10⁻⁸ | χ² = 157,3 |
+| adaptativo | 171,85 | 3,9 × 10⁻²⁷ | χ² = 201,0 |
+| fuzzy | 148,56 | 1,4 × 10⁻²² | χ² = 127,5 |
 
-Nas 3 formas o p-valor é muito menor que 0.05 — a diferença entre os 19
-métodos não é ruído estatístico, é real (ao menos parte dela; o post-hoc
-diz que parte). Isso justifica seguir para o post-hoc e, depois, para a
-seleção de finalistas.
+Significativo nas 3 formas: os 19 métodos não são equivalentes.
 
-## Post-hoc de Nemenyi — quem se distingue de quem
+## Ranks médios e Nemenyi
 
-O rank médio ordena os métodos; o post-hoc diz **quais faixas contíguas
-nessa ordem não são estatisticamente diferentes entre si** (grupo
-"indistinguível"). Como essa relação não é transitiva, grupos podem se
-sobrepor — por isso aparecem várias barras paralelas nos diagramas
-(`figuras/diagrama_diferenca_critica_<forma>.png`).
+| forma | 3 melhores (rank médio) | 3 piores | indistinguíveis do 1º (p ≥ 0,05) |
+|---|---|---|---|
+| rígido | zscore 7,04 · grubbs 7,50 · mahalanobis 7,65 | iqr 13,00 · media_movel 13,02 · svm 15,04 | 15 de 18 |
+| adaptativo | pca 4,96 · svm 5,46 · mahalanobis 5,96 | isolation_forest 14,79 · knn 15,23 · lof 15,48 | 10 de 18 |
+| fuzzy | cusum 4,56 · mahalanobis 4,62 · autoencoder 5,27 | isolation_forest 14,27 · media_movel 14,62 · svm 14,69 | 7 de 18 |
 
-### Forma rígida
+Antes (pontuação por ponto), os líderes eram grubbs/zscore no rígido,
+svm/grubbs/zscore no adaptativo e iqr isolado no fuzzy.
 
-- **Top 3** (menor rank médio = melhor): `grubbs` (3.81), `zscore` (5.17), `gmm` (7.15)
-- **Pior 3**: `autoencoder` (13.00), `pca` (13.44), `cusum` (18.21)
-- Grupos indistinguíveis: `grubbs..kde`, `gmm..svm`, `knn..autoencoder`, `cblof..pca`, `svm..cusum`
-- Leitura: `grubbs`/`zscore` (corte teórico fixo, fora da separação
-  ajuste/teste) lideram isolados na ponta boa; `cusum` é o único
-  claramente pior que todo o resto — só se junta ao grupo de `svm..pca`,
-  nunca aos líderes.
+## Leitura
 
-### Forma adaptativa
-
-- **Top 3**: `svm` (4.54), `grubbs` (5.10), `zscore` (5.10)
-- **Pior 3**: `histogram` (13.83), `autoencoder` (13.96), `mahalanobis` (15.83)
-- Grupos indistinguíveis: `svm..cblof`, `grubbs..pca`, `iqr..cusum`, `media_movel..histogram`, `arima..autoencoder`, `pca..mahalanobis`
-- Leitura: o limiar adaptativo (mediana + k·MAD, causal) favorece `svm`,
-  que caiu pro meio do ranking na forma rígida — a mitigação de deriva
-  prevista no README parece funcionar para esse método. `mahalanobis`
-  vira o pior isolado (era mediano na forma rígida).
-
-### Forma fuzzy
-
-- **Top 3**: `iqr` (3.56), `cblof` (6.46), `knn` (6.83)
-- **Pior 3**: `cusum` (13.42), `isolation_forest` (13.44), `regressao` (17.67)
-- Grupos indistinguíveis: `iqr..media_movel`, `cblof..svm`, `grubbs..isolation_forest`, `pca..regressao`
-- Leitura: bate com o que já estava registrado no README — sob fuzzy o
-  corte por percentil achata a vantagem de `grubbs`/`zscore` e `iqr`
-  passa a dominar isolado. `regressao` (tendência global, sensível a
-  deriva) é o pior isolado aqui — o oposto do que acontece nas outras
-  duas formas.
-
-## O que isso significa pro projeto
-
-1. **O ranking dos métodos depende fortemente da forma de limiarização.**
-   Não existe "o melhor método" sem contexto — `grubbs`/`zscore` lideram
-   no rígido e no adaptativo, mas `iqr` assume no fuzzy. Isso é
-   metodologicamente relevante: qualquer escolha de finalistas para o
-   meta-aprendiz precisa dizer *sob qual forma de limiarização*, ou
-   incluir a forma como parte da recomendação.
-2. **Os métodos de corte teórico fixo (`grubbs`, `zscore`) e `iqr` são
-   consistentemente fortes** — aparecem no top 3 em pelo menos duas das
-   três formas. São candidatos naturais a finalistas.
-3. **`cusum` e `mahalanobis` aparecem isolados na cauda ruim** em rígido e
-   adaptativo respectivamente — candidatos a excluir da lista de
-   finalistas, ou a manter só como contraste ("pior caso") na discussão.
-4. A significância do Friedman **não diz o quanto** um método é melhor
-   nem **em quais características de série** — só que a diferença é real.
-   Isso é exatamente o papel do meta-aprendiz: usar `meta_features.csv`
-   (tendência, sazonalidade, ruído, ACF1, ADF) para prever, série a série,
-   qual método (dentre os finalistas) tende a ganhar — em vez de usar um
-   único "campeão global".
-
-## Próximo passo sugerido
-
-Conforme o cronograma no README ("Ainda falta: selecionar os finalistas e
-treinar o meta-aprendiz"):
-
-1. **Selecionar os métodos finalistas** com base neste resultado (ex.: os
-   que aparecem no top do rank médio em pelo menos uma forma de
-   limiarização, ou os que nunca caem no grupo isolado de pior
-   desempenho) — decisão a confirmar com o Gabriel antes de fixar a
-   lista, já que define o espaço de rótulos do meta-aprendiz.
-2. **Treinar o meta-aprendiz** (árvore/Random Forest) com
-   `data/processed/meta_features.csv` como X e o "método vencedor por
-   série" (ver `results/etapa1/vencedores.csv`, ou uma versão restrita aos
-   finalistas) como y, validado por leave-one-series-out (24 folds, uma
-   série de cada vez).
-3. Continua em aberto, **sem decisão tomada**: o que fazer com o UCR Time
-   Series Anomaly Archive (validação secundária vs. integração completa)
-   — não afeta os passos 1-2, mas precisa ser resolvido antes de fechar o
-   escopo final da monografia.
+1. **A liderança de grubbs/zscore/iqr era, em boa parte, um efeito da
+   pontuação por ponto.** Esses métodos marcam pouquíssimos pontos, e cada
+   ponto marcado fora da janela custava ≈ −0,11. Com alarmes, um evento
+   longo vale um alarme só, e sobem métodos que detectam de fato:
+   mahalanobis aparece no top 3 nas três formas; pca, cusum e autoencoder
+   também sobem.
+2. **Com 24 séries, o NAB discrimina pouco.** No rígido, 15 dos 18 métodos
+   restantes são estatisticamente indistinguíveis do primeiro. As
+   conclusões firmes sobre ordem vêm do UCR (250 séries; ver
+   `results/etapa1_ucr/comparacao_estatistica/RESULTADOS.md`), que agora
+   concorda com o NAB nos líderes do rígido (mahalanobis, autoencoder,
+   pca) e do fuzzy (cusum).
+3. **O ranking continua dependendo da forma de limiarização.** svm está
+   entre os 2 melhores no adaptativo e entre os 3 piores no rígido e no
+   fuzzy.

@@ -1,0 +1,47 @@
+{
+  "base": "todas",
+  "agrupamento": "familia",
+  "n_grupos_base": 74,
+  "k_vizinhos": 5,
+  "peso": "distancia",
+  "n_series_base": 302,
+  "regret_medio_top6_loso": 13.090223905261336,
+  "regret_medio_top1_loso": 59.25868079963602,
+  "frequencia_config_nos_folds": [
+    {
+      "k": 5,
+      "peso": "distancia",
+      "n": 91
+    },
+    {
+      "k": 10,
+      "peso": "distancia",
+      "n": 71
+    },
+    {
+      "k": 7,
+      "peso": "distancia",
+      "n": 62
+    },
+    {
+      "k": 10,
+      "peso": "uniforme",
+      "n": 43
+    },
+    {
+      "k": 15,
+      "peso": "distancia",
+      "n": 18
+    },
+    {
+      "k": 5,
+      "peso": "uniforme",
+      "n": 13
+    },
+    {
+      "k": 7,
+      "peso": "uniforme",
+      "n": 4
+    }
+  ]
+}

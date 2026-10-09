@@ -48,19 +48,18 @@ Experimento (fechar antes de escrever os resultados):
 1. **Séries não informativas — tratado em 07-08/10/2026** com o
    pós-processamento em alarmes (seção "NAB Score"): a Etapa 1 foi
    repontuada com `frac_refratario=0.01` e as séries informativas foram de
-   68/299 para **241/302** (UCR: 26/247 → 191/250). **Fases C e D
-   (comparação estatística, finalistas, base de conhecimento, recomendador,
-   meta-aprendiz) ainda usam os números antigos e precisam ser refeitas.**
-   Antes disso, trocar a validação LOSO por *leave-one-group-out*: as 250
-   séries do UCR vêm de só 100 séries-base (46 famílias), e variantes
-   DISTORTED/NOISE da mesma série no treino inflam o LOSO.
-2. **Vazamento no meta-aprendiz.** Retreinar `treinar_meta_aprendiz.py` sem
-   `taxa_anomalia_rotulada` e atualizar os números da seção "Meta-aprendiz".
-   Outra opção é descartá-lo em favor do classificador HGB que já entra
-   como baseline do recomendador.
-3. **Definir qual recomendador vai para a monografia** e como apresentar o
-   empate no top-k, já que o "regret" (perda de desempenho) é um dos
-   resultados esperados no TCC-I.
+   68/299 para **241/302** (UCR: 26/247 → 191/250). Fases C e D refeitas
+   em 08/10/2026, com validação leave-one-group-out
+   (`docs/registro_fases_cd_2026-10-08.md`).
+2. **Vazamento no meta-aprendiz: resolvido em 08/10/2026** (feature
+   removida, validação por grupo). Ele ficou modesto e perde para a classe
+   majoritária no fuzzy; sugestão: tratá-lo como contraste, não como
+   abordagem principal.
+3. **Definir qual recomendador vai para a monografia.** Com a validação por
+   grupo, o recomendador por similaridade supera todos os baselines em
+   regret@1 e Spearman, empata em regret@6 e **perde a vantagem para tipos
+   de sinal inéditos** (agrupamento `familia`). Essa limitação precisa
+   aparecer na discussão.
 
 Documentação do repositório:
 4. Atualizar textos defasados: `CLAUDE.md` (ainda lista Fase C e
@@ -414,12 +413,16 @@ Saída em `results/etapa1/comparacao_estatistica/`:
 - `figuras/diagrama_diferenca_critica_<forma>.png` — rank médio por método
   com barras ligando os grupos estatisticamente indistinguíveis (p ≥ 0.05).
 
-**Resultado obtido** (rodada sobre as 24 séries): Friedman significativo
-nas 3 formas (`rigido`: χ²=157.3, p≈2.8e-24; `adaptativo`: χ²=200.9,
-p≈6.5e-33; `fuzzy`: χ²=127.5, p≈1.6e-18) — os 19 métodos não têm
-desempenho equivalente. O rank médio confirma a leitura já registrada na
-seção "Etapa 1": `grubbs`/`zscore` no topo sob a forma rígida, `iqr` no
-topo sob a forma fuzzy.
+**Resultado obtido** (08/10/2026, pontuação por alarmes; detalhes em
+`results/etapa1/comparacao_estatistica/RESULTADOS.md`): Friedman
+significativo nas 3 formas (`rigido`: χ²=73.2, p≈1.3e-8; `adaptativo`:
+χ²=171.9, p≈3.9e-27; `fuzzy`: χ²=148.6, p≈1.4e-22). Os 3 melhores por
+rank médio: rígido zscore, grubbs, mahalanobis; adaptativo pca, svm,
+mahalanobis; fuzzy cusum, mahalanobis, autoencoder. Com 24 séries o NAB
+discrimina pouco (no rígido, 15 de 18 métodos são indistinguíveis do 1º).
+A leitura antiga ("grubbs/zscore no topo do rígido, iqr no topo do fuzzy")
+era, em boa parte, efeito da pontuação por ponto, que favorecia métodos
+que marcam pouco.
 
 Depende de **`scikit-posthocs`** (novo em `requirements.txt`; traz
 `seaborn` como dependência transitiva, usado internamente pela biblioteca).
@@ -487,7 +490,18 @@ Saída em `results/etapa1/selecao_finalistas/`:
   `matriz_spearman.png` (ranks), `matriz_spearman_scores.png`,
   `curva_regret_pool.png`.
 
-**Resultado obtido** (30/09/2026): o rígido é a forma fixada em 16/19
+**Resultado obtido (08/10/2026, pontuação por alarmes):** rígido fixado em
+16/19 métodos (adaptativo em `svm`; fuzzy em `cusum` e `iqr`); Friedman
+entre formas χ²=259.2 (p≈5.3e-57). Entre os 19 métodos: χ²=44.7
+(p≈4.6e-4), CD=5.71. Nenhum inviável nem redundante; 2 inferiores (`iqr`,
+`media_movel`), dos quais `media_movel` é resgatado (cobre 1 série
+sozinho). **Pool final (k=6): `grubbs` (rígido), `svm` (adaptativo),
+`zscore` (rígido), `autoencoder` (rígido), `lof` (rígido), `media_movel`
+(rígido)**: regret médio do oráculo do pool 1.57 (mediano 0) contra
+28.97 do single-best (`zscore`). Cotovelo pela regra em k=8 (cobertura
+máxima 92%).
+
+*Resultado anterior* (30/09/2026, pontuação por ponto): o rígido é a forma fixada em 16/19
 métodos (adaptativo em `svm`, `iqr`, `cusum`); Friedman entre formas
 χ²=371.7 (p≈1.9e-81), F_ID(2, 910)=313.0 (p≈3.5e-104), CD=0.155; as 3
 formas diferem par a par (rank médio 1.33 / 2.09 / 2.58). Entre os 19
@@ -576,10 +590,11 @@ desde a repontuação de 08/10/2026 — 250/250 séries, 0 falhas): a causa era 
 pontuação igual à região rotulada estrita — o `Sweeper` divide a distância
 pós-janela por `largura - 1`. Com a janela no padrão NAB (10% de n, ver
 abaixo) a largura nunca é 1, e `calcular_nab_score` passou a recusar
-janela de < 2 pontos com mensagem clara. Fase C repete o padrão do NAB: `grubbs`/`zscore` lideram sob
-limiar rígido, `iqr` domina sob fuzzy (ver
-`results/etapa1_ucr/comparacao_estatistica/RESULTADOS.md`) — evidência de
-que a leitura da Fase C no NAB não é um artefato só daquela base.
+janela de < 2 pontos com mensagem clara. Fase C (08/10/2026, 250 séries,
+pontuação por alarmes): lideram autoencoder, mahalanobis e pca no rígido e
+cusum no adaptativo e no fuzzy, **concordando com o NAB** nos líderes do
+rígido e do fuzzy (ver
+`results/etapa1_ucr/comparacao_estatistica/RESULTADOS.md`).
 
 `forca_tendencia`/`forca_sazonalidade` saem sempre `NaN` em
 `meta_features_ucr.csv`: o UCR não tem taxa de amostragem real (timestamps
@@ -939,14 +954,20 @@ Costa, 2003). A base cresce sem retreino (`RecomendadorSimilaridade.adicionar`).
 
 ```bash
 python construir_base_conhecimento.py              # perfis + desempenho -> data/base_conhecimento/
-python validar_recomendador.py --base todas        # LOSO aninhado (~6 min) -> results/recomendador/base_todas/
+python validar_recomendador.py --base todas        # validação aninhada por grupo (~6 min) -> results/recomendador/base_todas/
 python validar_recomendador.py --base informativas # variante: só séries com algum score > 0 como vizinhas
+python validar_recomendador.py --base todas --agrupamento familia  # sensibilidade (grupos maiores)
+python validar_recomendador.py --base todas --agrupamento serie    # diagnóstico: o LOSO antigo
 python recomendar.py caminho/serie.csv --n 6       # recomendação para uma série nova (--n 0 = os 19)
 python -m pytest tests/test_recomendador.py
 ```
 
-**Validação** (`validar_recomendador.py`): leave-one-series-out *aninhado*
-— o laço interno escolhe k ∈ {1,3,5,7,10,15,20,30} e peso
+**Validação** (`validar_recomendador.py`): **leave-one-group-out**
+*aninhado* (desde 08/10/2026; antes era leave-one-series-out). Grupos de
+`src/grupos_series.py`: no UCR, as variantes DISTORTED/NOISE/original da
+mesma série-base (250 séries → 100 grupos); no NAB, séries da mesma
+entidade (52 → 46). O grupo inteiro da série avaliada sai do treino, e o
+laço interno escolhe k ∈ {1,3,5,7,10,15,20,30} e peso
 (uniforme/distância) só com as séries de treino. Baselines refeitos em cada
 fold: ranking global, vencedor mais frequente, pool estático da Fase C
 (`selecionar_finalistas.py` refeito no treino), classificador
@@ -954,10 +975,33 @@ HistGradientBoosting sobre o mesmo perfil, aleatório. Métricas: regret@k
 (score truncado em [−100, 100]), acerto@k (melhor real a até 5 pontos entre
 as k primeiras), Spearman da ordem dos 19; Wilcoxon pareado. Saída em
 `results/recomendador/base_<base>/`: `por_serie.csv`, `resumo.csv`,
-`testes_wilcoxon.csv`, `config_por_fold.csv`, `config_final.json`,
-`figuras/curvas_regret_acerto.png`.
+`testes_wilcoxon.csv` (1 par por série), `testes_wilcoxon_por_grupo.csv`
+(1 par por grupo, o teste correto), `config_por_fold.csv`,
+`config_final.json`, `figuras/curvas_regret_acerto.png`.
 
-**Resultado obtido** (30/09/2026, base = todas, 299 séries; k=7, uniforme):
+**Resultado obtido (08/10/2026, base = todas, 302 séries / 146 grupos;
+pontuação por alarmes):**
+
+| validação | abordagem | regret@1 | regret@6 | acerto@6 | Spearman |
+|---|---|---|---|---|---|
+| **grupo `base`** | recomendador | **38.3** | **9.4** | 71.5% | **0.61** |
+| | baselines (melhor–pior) | 48.6–50.3 | 10.3–13.2 | 68.5–72.8% | 0.49–0.36 |
+| grupo `familia` (sensibilidade) | recomendador | 55.9 | 15.1 | 62.9% | 0.45 |
+| | baselines (melhor–pior) | 49.1–66.3 | 10.3–16.0 | 61.9–72.8% | 0.49–0.31 |
+| `serie` (LOSO antigo, diagnóstico) | recomendador | 34.4 | 7.4 | 76% | 0.65 |
+
+Wilcoxon com 1 par por grupo (146): o recomendador supera **todos** os
+baselines em regret@1 (p ≤ 0.025) e em Spearman (p < 1e-4); em regret@6
+empata (p ≥ 0.18), e no acerto@6 o pool da Fase C (72.8%) fica ligeiramente acima. **Mas, quando a família inteira de sinais sai do
+treino (`familia`, 74 grupos), ele perde a vantagem**: fica pior que o
+ranking global, o vencedor frequente e o pool da Fase C em regret@1
+(p ≤ 0.006) e empata em Spearman (exceto contra o classificador HGB, que ainda supera). Ou seja, o recomendador funciona quando
+existe na base algum sinal parecido com a série nova, não para tipos de
+sinal inéditos. O LOSO antigo inflava levemente os resultados (Spearman
+0.65 contra 0.61). Os regrets não são comparáveis com os de 30/09, porque
+a pontuação mudou. Detalhes em `docs/registro_fases_cd_2026-10-08.md`.
+
+*Resultado anterior* (30/09/2026, base = todas, 299 séries; k=7, uniforme; LOSO, pontuação por ponto):
 
 | recorte | abordagem | regret@1 | regret@6 | acerto@6 | Spearman |
 |---|---|---|---|---|---|
@@ -976,7 +1020,8 @@ maior que todos os baselines, Wilcoxon p ≤ 2e-4 em todos os recortes), mas
 no regret do top-1/top-6 **empata** com os baselines fortes (nenhuma
 diferença significativa a favor), e todos superam o aleatório (p < 1e-6).
 
-**Limitação conhecida:** só 68 das 299 séries são *informativas* (alguma
+**Limitação (resolvida em 07-08/10/2026 com a pontuação por alarmes; agora
+241/302 informativas):** só 68 das 299 séries eram *informativas* (alguma
 opção com score > 0). No UCR, 221 de 247 séries não têm método melhor que
 "não detectar nada" — o "vencedor" ali é o método que ficou em silêncio
 (`contamination=0.01` com uma única anomalia por série). Vizinhos do UCR
@@ -984,11 +1029,13 @@ puxam a recomendação para métodos "silenciosos". Ver diário de 30/09/2026.
 
 ## Meta-aprendiz
 
-> **Atenção (30/09/2026):** `treinar_meta_aprendiz.py` usa `taxa_anomalia_rotulada`
-> como característica — ela vem dos rótulos e não existe numa série nova
-> (vazamento). As acurácias abaixo provavelmente estão infladas; o
-> recomendador por similaridade (seção anterior) não usa rótulo no perfil e
-> traz um classificador equivalente, sem essa coluna, como baseline.
+> **Atualizado em 08/10/2026:** `taxa_anomalia_rotulada` (vazamento) foi
+> removida, a validação passou a ser leave-one-group-out e só séries
+> informativas entram. Resultado novo em `results/meta_aprendiz/RESULTADOS.md`:
+> acurácia de **33.2% (rígido), 40.8% (adaptativo), 45.5% (fuzzy)**, contra
+> 23.2%, 30.0% e **53.5%** da classe majoritária: modesto no rígido e no
+> adaptativo, e pior que a maioria no fuzzy. Os números de 69–79% abaixo
+> são da versão antiga, inflada.
 
 
 `treinar_meta_aprendiz.py` treina e valida o recomendador de método —

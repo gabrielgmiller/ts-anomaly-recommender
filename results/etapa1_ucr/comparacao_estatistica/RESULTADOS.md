@@ -1,56 +1,59 @@
 # Fase C (UCR) — Comparação estatística entre os 19 métodos
 
-Equivalente ao `results/etapa1/comparacao_estatistica/RESULTADOS.md` (NAB),
-rodado sobre `results/etapa1_ucr/nab_scores_validas.csv` — as 247 séries do
-UCR Anomaly Archive sem erro de pontuação (3 séries excluídas, ver abaixo).
+**Atualizado em 08/10/2026** com a pontuação nova da Etapa 1 (alarmes
+esparsos com `frac_refratario = 0,01`, janela de 10% de n no padrão NAB,
+probation = `fim_treino`; ver `docs/registro_alarmes_2026-10-07.md`). A
+versão anterior (pontuação por ponto, 247 séries) está no histórico do git.
 
-## As 3 séries excluídas
+Gerado por:
+```
+python comparar_metodos.py --nab-scores results/etapa1_ucr/nab_scores_validas.csv \
+    --saida results/etapa1_ucr/comparacao_estatistica
+```
 
-`079_DISTORTEDresperation2`, `108_NOISEresperation2`, `187_resperation2` —
-as 3 variantes UCR do mesmo dataset `resperation2`. Todas têm uma janela de
-anomalia de **exatamente 1 ponto** (`n_pontos_anomalos = 1` no manifesto),
-o que causa `ZeroDivisionError` no cálculo do NAB Score (código vendorizado
-do NAB, `src/vendor/nab_sweeper.py`) — um caso degenerado da própria janela,
-não um bug introduzido aqui. 171 linhas (`3 séries × 19 métodos × 3
-formas`) ficam com `erro` preenchido em `nab_scores.csv`; as outras 14.079
-linhas (247×19×3) são válidas e usadas na Fase C.
+## Séries usadas
 
-## Resultado do teste de Friedman
+**250 de 250.** As 3 variantes de `resperation2`, antes excluídas por
+`ZeroDivisionError` (região rotulada de 1 ponto), agora são pontuadas
+normalmente, porque a janela de pontuação passou a ter 10% de n.
+`nab_scores_validas.csv` é igual a `nab_scores.csv`.
 
-| forma | χ² | p-valor | conclusão |
+## Friedman
+
+| forma | χ² | p-valor | antes |
 |---|---|---|---|
-| rígido | 1547.17 | ≈0 | métodos **não** são equivalentes |
-| adaptativo | 2090.31 | ≈0 | métodos **não** são equivalentes |
-| fuzzy | 1510.08 | ≈0 | métodos **não** são equivalentes |
+| rígido | 1.368,05 | 1,0 × 10⁻²⁷⁹ | χ² = 1.547,2 (247 séries) |
+| adaptativo | 1.323,78 | 3,2 × 10⁻²⁷⁰ | χ² = 2.090,3 |
+| fuzzy | 1.575,92 | < 10⁻³⁰⁰ | χ² = 1.510,1 |
 
-Com 247 séries (vs. 24 no NAB) o poder estatístico é muito maior — os
-p-valores ficam essencialmente zero nas 3 formas.
+## Ranks médios e Nemenyi
 
-## Top/pior 3 por forma (rank médio, menor = melhor)
+| forma | 3 melhores (rank médio) | 3 piores | indistinguíveis do 1º (p ≥ 0,05) |
+|---|---|---|---|
+| rígido | autoencoder 5,34 · mahalanobis 5,48 · pca 6,84 | arima 14,50 · lof 14,68 · media_movel 16,53 | mahalanobis, pca, grubbs |
+| adaptativo | cusum 4,30 · svm 5,08 · iqr 6,24 | knn 13,07 · arima 14,23 · lof 15,06 | svm |
+| fuzzy | cusum 3,68 · iqr 5,11 · regressao 7,93 | svm 15,33 · lof 15,48 · arima 15,77 | iqr |
 
-| forma | top 3 | pior 3 |
-|---|---|---|
-| rígido | grubbs, zscore, cblof | lof, media_movel, cusum |
-| adaptativo | iqr, media_movel, svm | kde, histogram, mahalanobis |
-| fuzzy | iqr, cblof, knn | regressao, pca, svm |
+Antes, os líderes eram grubbs (rígido) e iqr (adaptativo e fuzzy, este com
+rank 1,9).
 
-## Comparação com o NAB
+## Leitura
 
-O padrão se repete: `grubbs`/`zscore` (corte teórico fixo) lideram sob o
-limiar rígido, e `iqr` domina isolado sob o fuzzy — mesma leitura do NAB
-(ver `results/etapa1/comparacao_estatistica/RESULTADOS.md`). Isso é evidência
-a favor de que a escolha de finalistas feita a partir do NAB (Fase C) se
-generaliza para uma base bem diferente (UCR: séries mais longas, sem
-categorias do NAB, uma única anomalia por série, sem viés de rotulagem) —
-não é um artefato específico do NAB.
+1. **Mesma mudança do NAB.** O domínio de grubbs/iqr vinha de marcarem
+   pouco sob uma pontuação que punia cada ponto. Com alarmes, lideram
+   métodos de reconstrução e estatística multivariada no rígido
+   (autoencoder, mahalanobis, pca) e o cusum no adaptativo e no fuzzy.
+2. **UCR e NAB agora concordam** nos líderes do rígido (mahalanobis,
+   autoencoder, pca no top 5 das duas bases) e do fuzzy (cusum em 1º nas
+   duas). Isso reforça que a leitura não é um artefato de uma base só.
+3. **Com 250 séries, o UCR discrimina bem:** no adaptativo e no fuzzy, só
+   1 método é indistinguível do primeiro.
 
-## Próximo passo
+## Limitação
 
-Igual ao README já registra: selecionar finalistas e treinar o
-meta-aprendiz, agora com a base combinada NAB (24 séries) + UCR (247
-séries válidas). Pendência a decidir antes de treinar: `meta_features.csv`
-(NAB) tem `forca_tendencia`/`forca_sazonalidade` preenchidos, enquanto
-`meta_features_ucr.csv` tem esses dois campos sempre `NaN` (UCR não tem
-taxa de amostragem real — ver `src/ucr_loader.py`) — o meta-aprendiz
-precisa de uma estratégia pra essa assimetria (imputar, descartar as 2
-colunas, ou tratar `origem` como feature) antes do treino.
+O Friedman trata as 250 séries como blocos independentes, mas elas vêm de
+só 100 séries-base (variantes DISTORTED/NOISE/original; ver
+`src/grupos_series.py`). As estatísticas χ² e os p-valores ficam, portanto,
+otimistas. A ordem dos ranks médios não depende disso. Na Fase D, os
+testes pareados também são reportados com um par por grupo
+(`results/recomendador/*/testes_wilcoxon_por_grupo.csv`).

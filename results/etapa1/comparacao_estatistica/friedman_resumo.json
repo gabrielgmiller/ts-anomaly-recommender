@@ -5,8 +5,8 @@
       "forma_limiar": "rigido",
       "n_series": 24,
       "n_metodos": 19,
-      "estatistica_friedman": 157.3055329836743,
-      "p_valor_friedman": 2.8031043628535963e-24,
+      "estatistica_friedman": 73.19900759341404,
+      "p_valor_friedman": 1.2898427746900346e-08,
       "significativo": true,
       "nemenyi_executado": true
     },
@@ -14,8 +14,8 @@
       "forma_limiar": "adaptativo",
       "n_series": 24,
       "n_metodos": 19,
-      "estatistica_friedman": 200.94807713417978,
-      "p_valor_friedman": 6.474809010952766e-33,
+      "estatistica_friedman": 171.85452013631863,
+      "p_valor_friedman": 3.905508436366616e-27,
       "significativo": true,
       "nemenyi_executado": true
     },
@@ -23,8 +23,8 @@
       "forma_limiar": "fuzzy",
       "n_series": 24,
       "n_metodos": 19,
-      "estatistica_friedman": 127.4819343266098,
-      "p_valor_friedman": 1.6019490330646783e-18,
+      "estatistica_friedman": 148.56110988768987,
+      "p_valor_friedman": 1.4143916135688774e-22,
       "significativo": true,
       "nemenyi_executado": true
     }

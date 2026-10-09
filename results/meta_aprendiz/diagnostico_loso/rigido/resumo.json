@@ -1,0 +1,16 @@
+{
+  "forma_limiar": "rigido",
+  "validacao": "leave-one-group-out (serie)",
+  "series": "informativas (score_vencedor > 0)",
+  "n_series": 211,
+  "n_series_nab": 24,
+  "n_series_ucr": 187,
+  "n_grupos": 211,
+  "n_metodos_distintos_vencedores": 18,
+  "acuracia": 0.44549763033175355,
+  "acuracia_maioria": 0.23222748815165878,
+  "classe_mais_frequente": "mahalanobis",
+  "metodos_nunca_previstos": [
+    "svm"
+  ]
+}

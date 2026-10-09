@@ -21,11 +21,11 @@
     "arima": "rigido",
     "autoencoder": "rigido",
     "cblof": "rigido",
-    "cusum": "adaptativo",
+    "cusum": "fuzzy",
     "gmm": "rigido",
     "grubbs": "rigido",
     "histogram": "rigido",
-    "iqr": "adaptativo",
+    "iqr": "fuzzy",
     "isolation_forest": "rigido",
     "kde": "rigido",
     "kmeans": "rigido",
@@ -41,213 +41,204 @@
   "passo1_comparacao_formas": {
     "n_blocos": 456,
     "k_tratamentos": 3,
-    "chi2_friedman": 371.71525808281285,
-    "p_friedman": 1.9189218485618896e-81,
-    "f_iman_davenport": 313.0394573563647,
+    "chi2_friedman": 259.1704479348458,
+    "p_friedman": 5.270505789777039e-57,
+    "f_iman_davenport": 180.6329897862618,
     "gl": [
       2,
       910
     ],
-    "p_iman_davenport": 3.513001793370385e-104,
+    "p_iman_davenport": 8.634956364463864e-67,
     "significativo": true,
     "cd_nemenyi": 0.1552153630965259,
     "ranks_medios": {
-      "rigido": 1.332236842105263,
-      "adaptativo": 2.0899122807017543,
-      "fuzzy": 2.5778508771929824
+      "rigido": 1.4111842105263157,
+      "adaptativo": 2.206140350877193,
+      "fuzzy": 2.3826754385964914
     }
   },
   "passo2_friedman_metodos": {
     "n_blocos": 24,
     "k_tratamentos": 19,
-    "chi2_friedman": 115.98396749168815,
-    "p_friedman": 2.3931183238213265e-16,
-    "f_iman_davenport": 8.441442768378097,
+    "chi2_friedman": 44.69058598582828,
+    "p_friedman": 0.00045925021742574795,
+    "f_iman_davenport": 2.653907807251078,
     "gl": [
       18,
       414
     ],
-    "p_iman_davenport": 2.3445421194379126e-19,
+    "p_iman_davenport": 0.0002896086142695964,
     "significativo": true,
     "cd_nemenyi": 5.713364551899598,
     "ranks_medios": {
-      "grubbs": 3.9791666666666665,
-      "zscore": 5.229166666666667,
-      "arima": 7.625,
-      "gmm": 7.770833333333333,
-      "knn": 7.8125,
-      "cblof": 8.4375,
-      "isolation_forest": 9.25,
-      "kmeans": 9.3125,
+      "zscore": 7.520833333333333,
+      "grubbs": 7.916666666666667,
+      "mahalanobis": 7.958333333333333,
+      "knn": 8.25,
+      "autoencoder": 8.270833333333334,
+      "gmm": 8.6875,
+      "pca": 9.0,
       "svm": 9.333333333333334,
-      "lof": 9.333333333333334,
-      "kde": 9.520833333333334,
-      "media_movel": 11.791666666666666,
-      "mahalanobis": 11.854166666666666,
-      "iqr": 11.875,
-      "regressao": 12.0625,
-      "histogram": 12.416666666666666,
-      "autoencoder": 13.666666666666666,
-      "pca": 13.8125,
-      "cusum": 14.916666666666666
+      "cusum": 9.625,
+      "cblof": 10.020833333333334,
+      "isolation_forest": 10.104166666666666,
+      "kde": 10.166666666666666,
+      "regressao": 10.354166666666666,
+      "kmeans": 10.375,
+      "arima": 11.708333333333334,
+      "histogram": 11.958333333333334,
+      "lof": 12.145833333333334,
+      "iqr": 13.291666666666666,
+      "media_movel": 13.3125
     }
   },
   "passo2_eliminados": {
     "a_inviaveis": [],
     "b_redundantes": [],
     "b_redundantes_se_fosse_sobre_scores": [
-      "cblof",
-      "kmeans",
-      "kde",
-      "lof"
+      "kmeans"
     ],
     "c_inferiores": [
-      "media_movel",
-      "mahalanobis",
       "iqr",
-      "regressao",
-      "histogram",
-      "autoencoder",
-      "pca",
-      "cusum"
+      "media_movel"
     ]
   },
   "passo2_sobreviventes": [
-    "grubbs",
     "zscore",
-    "arima",
-    "gmm",
+    "grubbs",
+    "mahalanobis",
     "knn",
+    "autoencoder",
+    "gmm",
+    "pca",
+    "svm",
+    "cusum",
     "cblof",
     "isolation_forest",
+    "kde",
+    "regressao",
     "kmeans",
-    "svm",
-    "lof",
-    "kde"
+    "arima",
+    "histogram",
+    "lof"
   ],
   "passo2_resgatados": [
     {
-      "metodo": "mahalanobis",
-      "series_unicas": 2,
-      "series": "realAWSCloudwatch__iio_us-east-1_i-a2eb1cd9_NetworkIn;realKnownCause__nyc_taxi",
-      "rank_medio": 11.854166666666666
-    },
-    {
-      "metodo": "regressao",
-      "series_unicas": 2,
-      "series": "realAWSCloudwatch__ec2_network_in_5abac7;realAWSCloudwatch__elb_request_count_8c0756",
-      "rank_medio": 12.0625
-    },
-    {
-      "metodo": "autoencoder",
+      "metodo": "media_movel",
       "series_unicas": 1,
-      "series": "realTweets__Twitter_volume_KO",
-      "rank_medio": 13.666666666666666
+      "series": "realAWSCloudwatch__iio_us-east-1_i-a2eb1cd9_NetworkIn",
+      "rank_medio": 13.3125
     }
   ],
   "passo2_candidatos": [
-    "grubbs",
     "zscore",
-    "arima",
-    "gmm",
+    "grubbs",
+    "mahalanobis",
     "knn",
+    "autoencoder",
+    "gmm",
+    "pca",
+    "svm",
+    "cusum",
     "cblof",
     "isolation_forest",
-    "kmeans",
-    "svm",
-    "lof",
     "kde",
-    "mahalanobis",
     "regressao",
-    "autoencoder"
+    "kmeans",
+    "arima",
+    "histogram",
+    "lof",
+    "media_movel"
   ],
   "passo3_pool_final": {
     "grubbs": {
       "forma": "rigido",
       "familia": "estatisticos"
     },
-    "regressao": {
-      "forma": "rigido",
-      "familia": "previsao_residuos"
-    },
-    "isolation_forest": {
-      "forma": "rigido",
+    "svm": {
+      "forma": "adaptativo",
       "familia": "fronteira_isolamento"
     },
-    "mahalanobis": {
+    "zscore": {
       "forma": "rigido",
       "familia": "estatisticos"
     },
-    "kmeans": {
+    "autoencoder": {
       "forma": "rigido",
-      "familia": "agrupamento"
+      "familia": "reconstrucao"
     },
-    "knn": {
+    "lof": {
       "forma": "rigido",
       "familia": "proximidade_densidade"
+    },
+    "media_movel": {
+      "forma": "rigido",
+      "familia": "previsao_residuos"
     }
   },
   "passo3_k": 6,
   "passo3_cotovelo_pela_regra": {
     "k": 8,
-    "justificativa": "k=8: cobertura ja no maximo alcancavel (96%); o 9o metodo reduz o regret mediano em 0.00 (< 1.0) e o medio em 0.00 (< 5% do regret medio com k=1 = 1.12)"
+    "justificativa": "k=8: cobertura ja no maximo alcancavel (92%); o 9o metodo reduz o regret mediano em 0.00 (< 1.0) e o medio em 0.11 (< 5% do regret medio com k=1 = 1.54)"
   },
   "passo3_sensibilidade": {
     "sem_resgate": [
       "grubbs",
-      "zscore",
       "svm",
-      "kmeans",
-      "knn",
-      "isolation_forest",
+      "zscore",
+      "autoencoder",
+      "lof",
       "arima",
-      "cblof"
+      "knn",
+      "pca",
+      "isolation_forest",
+      "regressao"
     ],
     "sem_filtros": [
       "grubbs",
-      "regressao",
-      "isolation_forest",
-      "mahalanobis",
-      "kmeans",
-      "knn",
-      "autoencoder",
       "svm",
-      "pca",
-      "arima"
+      "zscore",
+      "autoencoder",
+      "lof",
+      "media_movel",
+      "regressao",
+      "knn",
+      "isolation_forest",
+      "kmeans"
     ],
     "sem_filtros_k_cotovelo": 8,
-    "sem_filtros_justificativa": "k=8: cobertura ja no maximo alcancavel (96%); o 9o metodo reduz o regret mediano em 0.00 (< 1.0) e o medio em 0.00 (< 5% do regret medio com k=1 = 1.12)"
+    "sem_filtros_justificativa": "k=8: cobertura ja no maximo alcancavel (92%); o 9o metodo reduz o regret mediano em 0.00 (< 1.0) e o medio em 0.11 (< 5% do regret medio com k=1 = 1.54)"
   },
   "passo4_empates": {
     "19_metodos_forma_fixada": {
       "eps": 5.0,
       "n_series": 24,
-      "frac_empate": 0.5833333333333334,
-      "gap_mediano": 3.4104170060867602
+      "frac_empate": 0.625,
+      "gap_mediano": 2.790569695165388
     },
     "pool_final": {
       "eps": 5.0,
       "n_series": 24,
-      "frac_empate": 0.20833333333333334,
-      "gap_mediano": 27.661984181482048
+      "frac_empate": 0.4166666666666667,
+      "gap_mediano": 12.206081624356965
     },
     "19_metodos_rigido": {
       "eps": 5.0,
       "n_series": 24,
-      "frac_empate": 0.5416666666666666,
-      "gap_mediano": 4.353861457103221
+      "frac_empate": 0.5833333333333334,
+      "gap_mediano": 3.528785491440077
     },
     "19_metodos_adaptativo": {
       "eps": 5.0,
       "n_series": 24,
-      "frac_empate": 0.2916666666666667,
-      "gap_mediano": 20.656952910027105
+      "frac_empate": 0.4583333333333333,
+      "gap_mediano": 5.482237359829618
     },
     "19_metodos_fuzzy": {
       "eps": 5.0,
       "n_series": 24,
-      "frac_empate": 0.20833333333333334,
-      "gap_mediano": 154.81460850039392
+      "frac_empate": 0.5416666666666666,
+      "gap_mediano": 4.416980054200565
     }
   }
 }

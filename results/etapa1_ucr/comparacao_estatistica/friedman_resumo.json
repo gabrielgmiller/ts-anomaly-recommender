@@ -3,28 +3,28 @@
   "formas": [
     {
       "forma_limiar": "rigido",
-      "n_series": 247,
+      "n_series": 250,
       "n_metodos": 19,
-      "estatistica_friedman": 1547.1668720201415,
-      "p_valor_friedman": 0.0,
+      "estatistica_friedman": 1368.046737865382,
+      "p_valor_friedman": 1.0293759568309835e-279,
       "significativo": true,
       "nemenyi_executado": true
     },
     {
       "forma_limiar": "adaptativo",
-      "n_series": 247,
+      "n_series": 250,
       "n_metodos": 19,
-      "estatistica_friedman": 2090.3125837989296,
-      "p_valor_friedman": 0.0,
+      "estatistica_friedman": 1323.7820818818689,
+      "p_valor_friedman": 3.2390511883024155e-270,
       "significativo": true,
       "nemenyi_executado": true
     },
     {
       "forma_limiar": "fuzzy",
-      "n_series": 247,
+      "n_series": 250,
       "n_metodos": 19,
-      "estatistica_friedman": 1510.07483857196,
-      "p_valor_friedman": 3.26785189493733e-310,
+      "estatistica_friedman": 1575.9156621419065,
+      "p_valor_friedman": 0.0,
       "significativo": true,
       "nemenyi_executado": true
     }

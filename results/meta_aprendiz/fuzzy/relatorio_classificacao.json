@@ -1,27 +1,15 @@
 {
-  "arima": {
-    "precision": 0.0,
-    "recall": 0.0,
-    "f1-score": 0.0,
-    "support": 1.0
-  },
   "autoencoder": {
     "precision": 0.0,
     "recall": 0.0,
     "f1-score": 0.0,
-    "support": 1.0
-  },
-  "cblof": {
-    "precision": 0.6923076923076923,
-    "recall": 0.6,
-    "f1-score": 0.6428571428571429,
-    "support": 15.0
+    "support": 6.0
   },
   "cusum": {
-    "precision": 0.5,
-    "recall": 0.25,
-    "f1-score": 0.3333333333333333,
-    "support": 4.0
+    "precision": 0.6133333333333333,
+    "recall": 0.8518518518518519,
+    "f1-score": 0.7131782945736435,
+    "support": 54.0
   },
   "histogram": {
     "precision": 0.0,
@@ -30,46 +18,58 @@
     "support": 1.0
   },
   "iqr": {
-    "precision": 0.8743455497382199,
-    "recall": 0.9175824175824175,
-    "f1-score": 0.8954423592493298,
-    "support": 182.0
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 17.0
+  },
+  "kde": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 1.0
   },
   "knn": {
-    "precision": 0.5957446808510638,
-    "recall": 0.6666666666666666,
-    "f1-score": 0.6292134831460674,
-    "support": 42.0
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 4.0
   },
   "lof": {
-    "precision": 0.42857142857142855,
-    "recall": 0.3333333333333333,
-    "f1-score": 0.375,
-    "support": 9.0
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 1.0
   },
   "mahalanobis": {
-    "precision": 1.0,
-    "recall": 0.5,
-    "f1-score": 0.6666666666666666,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
     "support": 6.0
   },
   "media_movel": {
     "precision": 0.0,
     "recall": 0.0,
     "f1-score": 0.0,
-    "support": 2.0
+    "support": 1.0
   },
   "pca": {
-    "precision": 1.0,
-    "recall": 0.6666666666666666,
-    "f1-score": 0.8,
-    "support": 3.0
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 1.0
+  },
+  "regressao": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 6.0
   },
   "svm": {
     "precision": 0.0,
     "recall": 0.0,
     "f1-score": 0.0,
-    "support": 3.0
+    "support": 1.0
   },
   "zscore": {
     "precision": 0.0,
@@ -77,17 +77,17 @@
     "f1-score": 0.0,
     "support": 2.0
   },
-  "accuracy": 0.7859778597785978,
+  "accuracy": 0.45544554455445546,
   "macro avg": {
-    "precision": 0.3916130270360311,
-    "recall": 0.30263454494223724,
-    "f1-score": 0.33403946040404153,
-    "support": 271.0
+    "precision": 0.047179487179487174,
+    "recall": 0.06552706552706553,
+    "f1-score": 0.054859868813357186,
+    "support": 101.0
   },
   "weighted avg": {
-    "precision": 0.7726713095566751,
-    "recall": 0.7859778597785978,
-    "f1-score": 0.775456332663112,
-    "support": 271.0
+    "precision": 0.3279207920792079,
+    "recall": 0.45544554455445546,
+    "f1-score": 0.38130324660373016,
+    "support": 101.0
   }
 }

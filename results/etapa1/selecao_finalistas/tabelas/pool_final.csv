@@ -1,7 +1,7 @@
 metodo,forma_limiar,familia,rank_medio,score_mediano,resgatado
-grubbs,rigido,estatisticos,3.9791666666666665,31.32484021938182,False
-regressao,rigido,previsao_residuos,12.0625,-135.57491254289872,True
-isolation_forest,rigido,fronteira_isolamento,9.25,-63.35046522642809,False
-mahalanobis,rigido,estatisticos,11.854166666666666,-113.67381217476054,True
-kmeans,rigido,agrupamento,9.3125,-27.98207062714098,False
-knn,rigido,proximidade_densidade,7.8125,-7.176718423297146,False
+grubbs,rigido,estatisticos,7.916666666666667,51.70309628870656,False
+svm,adaptativo,fronteira_isolamento,9.333333333333334,42.005716644992894,False
+zscore,rigido,estatisticos,7.520833333333333,50.78859158619643,False
+autoencoder,rigido,reconstrucao,8.270833333333334,53.22607107975685,False
+lof,rigido,proximidade_densidade,12.145833333333334,31.3267825888463,False
+media_movel,rigido,previsao_residuos,13.3125,20.29326382003537,True

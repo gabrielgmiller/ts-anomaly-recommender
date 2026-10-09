@@ -1,0 +1,105 @@
+{
+  "autoencoder": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 1.0
+  },
+  "cblof": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 2.0
+  },
+  "cusum": {
+    "precision": 0.6904761904761905,
+    "recall": 0.8055555555555556,
+    "f1-score": 0.7435897435897436,
+    "support": 36.0
+  },
+  "histogram": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 1.0
+  },
+  "iqr": {
+    "precision": 0.26666666666666666,
+    "recall": 0.3333333333333333,
+    "f1-score": 0.2962962962962963,
+    "support": 12.0
+  },
+  "isolation_forest": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 3.0
+  },
+  "kmeans": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 6.0
+  },
+  "knn": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 3.0
+  },
+  "lof": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 1.0
+  },
+  "mahalanobis": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 3.0
+  },
+  "media_movel": {
+    "precision": 0.6,
+    "recall": 0.5,
+    "f1-score": 0.5454545454545454,
+    "support": 6.0
+  },
+  "pca": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 2.0
+  },
+  "regressao": {
+    "precision": 0.4,
+    "recall": 0.2857142857142857,
+    "f1-score": 0.3333333333333333,
+    "support": 7.0
+  },
+  "svm": {
+    "precision": 0.6,
+    "recall": 0.6428571428571429,
+    "f1-score": 0.6206896551724138,
+    "support": 28.0
+  },
+  "zscore": {
+    "precision": 0.625,
+    "recall": 0.5555555555555556,
+    "f1-score": 0.5882352941176471,
+    "support": 9.0
+  },
+  "accuracy": 0.5083333333333333,
+  "macro avg": {
+    "precision": 0.21214285714285713,
+    "recall": 0.20820105820105816,
+    "f1-score": 0.20850659119759865,
+    "support": 120.0
+  },
+  "weighted avg": {
+    "precision": 0.4740178571428571,
+    "recall": 0.5083333333333333,
+    "f1-score": 0.48836895768944455,
+    "support": 120.0
+  }
+}

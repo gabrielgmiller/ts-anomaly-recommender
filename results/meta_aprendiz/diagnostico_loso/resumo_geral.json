@@ -1,0 +1,69 @@
+{
+  "agrupamento": "serie",
+  "features": [
+    "n_observacoes",
+    "forca_tendencia",
+    "forca_sazonalidade",
+    "ruido_desvio_padrao",
+    "acf1",
+    "adf_estatistica",
+    "adf_pvalor",
+    "estacionaria",
+    "origem_ucr"
+  ],
+  "formas": [
+    {
+      "forma_limiar": "rigido",
+      "validacao": "leave-one-group-out (serie)",
+      "series": "informativas (score_vencedor > 0)",
+      "n_series": 211,
+      "n_series_nab": 24,
+      "n_series_ucr": 187,
+      "n_grupos": 211,
+      "n_metodos_distintos_vencedores": 18,
+      "acuracia": 0.44549763033175355,
+      "acuracia_maioria": 0.23222748815165878,
+      "classe_mais_frequente": "mahalanobis",
+      "metodos_nunca_previstos": [
+        "svm"
+      ]
+    },
+    {
+      "forma_limiar": "adaptativo",
+      "validacao": "leave-one-group-out (serie)",
+      "series": "informativas (score_vencedor > 0)",
+      "n_series": 120,
+      "n_series_nab": 23,
+      "n_series_ucr": 97,
+      "n_grupos": 120,
+      "n_metodos_distintos_vencedores": 15,
+      "acuracia": 0.5083333333333333,
+      "acuracia_maioria": 0.3,
+      "classe_mais_frequente": "cusum",
+      "metodos_nunca_previstos": [
+        "autoencoder",
+        "histogram",
+        "lof",
+        "pca"
+      ]
+    },
+    {
+      "forma_limiar": "fuzzy",
+      "validacao": "leave-one-group-out (serie)",
+      "series": "informativas (score_vencedor > 0)",
+      "n_series": 101,
+      "n_series_nab": 23,
+      "n_series_ucr": 78,
+      "n_grupos": 101,
+      "n_metodos_distintos_vencedores": 13,
+      "acuracia": 0.5148514851485149,
+      "acuracia_maioria": 0.5346534653465347,
+      "classe_mais_frequente": "cusum",
+      "metodos_nunca_previstos": [
+        "histogram",
+        "lof",
+        "zscore"
+      ]
+    }
+  ]
+}

@@ -1,33 +1,68 @@
 {
+  "agrupamento": "base",
+  "features": [
+    "n_observacoes",
+    "forca_tendencia",
+    "forca_sazonalidade",
+    "ruido_desvio_padrao",
+    "acf1",
+    "adf_estatistica",
+    "adf_pvalor",
+    "estacionaria",
+    "origem_ucr"
+  ],
   "formas": [
     {
       "forma_limiar": "rigido",
-      "n_series": 271,
-      "n_metodos_distintos_vencedores": 17,
-      "acuracia_loso": 0.6937269372693727,
+      "validacao": "leave-one-group-out (base)",
+      "series": "informativas (score_vencedor > 0)",
+      "n_series": 211,
+      "n_series_nab": 24,
+      "n_series_ucr": 187,
+      "n_grupos": 109,
+      "n_metodos_distintos_vencedores": 18,
+      "acuracia": 0.33175355450236965,
+      "acuracia_maioria": 0.23222748815165878,
+      "classe_mais_frequente": "mahalanobis",
       "metodos_nunca_previstos": [
-        "isolation_forest",
-        "kmeans"
+        "iqr",
+        "svm"
       ]
     },
     {
       "forma_limiar": "adaptativo",
-      "n_series": 271,
-      "n_metodos_distintos_vencedores": 12,
-      "acuracia_loso": 0.7306273062730627,
+      "validacao": "leave-one-group-out (base)",
+      "series": "informativas (score_vencedor > 0)",
+      "n_series": 120,
+      "n_series_nab": 23,
+      "n_series_ucr": 97,
+      "n_grupos": 70,
+      "n_metodos_distintos_vencedores": 15,
+      "acuracia": 0.4083333333333333,
+      "acuracia_maioria": 0.3,
+      "classe_mais_frequente": "cusum",
       "metodos_nunca_previstos": [
-        "cblof",
-        "cusum",
-        "kmeans"
+        "autoencoder",
+        "histogram"
       ]
     },
     {
       "forma_limiar": "fuzzy",
-      "n_series": 271,
+      "validacao": "leave-one-group-out (base)",
+      "series": "informativas (score_vencedor > 0)",
+      "n_series": 101,
+      "n_series_nab": 23,
+      "n_series_ucr": 78,
+      "n_grupos": 63,
       "n_metodos_distintos_vencedores": 13,
-      "acuracia_loso": 0.7859778597785978,
+      "acuracia": 0.45544554455445546,
+      "acuracia_maioria": 0.5346534653465347,
+      "classe_mais_frequente": "cusum",
       "metodos_nunca_previstos": [
-        "media_movel"
+        "histogram",
+        "kde",
+        "lof",
+        "zscore"
       ]
     }
   ]

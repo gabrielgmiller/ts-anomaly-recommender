@@ -1,9 +1,19 @@
 {
   "forma_limiar": "fuzzy",
-  "n_series": 271,
+  "validacao": "leave-one-group-out (base)",
+  "series": "informativas (score_vencedor > 0)",
+  "n_series": 101,
+  "n_series_nab": 23,
+  "n_series_ucr": 78,
+  "n_grupos": 63,
   "n_metodos_distintos_vencedores": 13,
-  "acuracia_loso": 0.7859778597785978,
+  "acuracia": 0.45544554455445546,
+  "acuracia_maioria": 0.5346534653465347,
+  "classe_mais_frequente": "cusum",
   "metodos_nunca_previstos": [
-    "media_movel"
+    "histogram",
+    "kde",
+    "lof",
+    "zscore"
   ]
 }

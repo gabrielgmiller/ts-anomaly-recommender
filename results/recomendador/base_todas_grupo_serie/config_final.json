@@ -1,0 +1,27 @@
+{
+  "base": "todas",
+  "agrupamento": "serie",
+  "n_grupos_base": 302,
+  "k_vizinhos": 5,
+  "peso": "distancia",
+  "n_series_base": 302,
+  "regret_medio_top6_loso": 6.671958477043306,
+  "regret_medio_top1_loso": 34.07269503370608,
+  "frequencia_config_nos_folds": [
+    {
+      "k": 5,
+      "peso": "distancia",
+      "n": 176
+    },
+    {
+      "k": 10,
+      "peso": "distancia",
+      "n": 125
+    },
+    {
+      "k": 15,
+      "peso": "distancia",
+      "n": 1
+    }
+  ]
+}
