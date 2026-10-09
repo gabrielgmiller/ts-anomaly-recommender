@@ -198,3 +198,17 @@ def test_regiao_rotulada_de_um_ponto_nao_gera_zerodivision():
     nab, falhas = _pontuar_sintetico(8_000, 2_000, 5_000, 5_000, [5_000, 7_900])
     assert not falhas
     assert nab["score_normalizado"].notna().all()
+
+
+def test_retomada_preserva_tempos_de_deteccao(tmp_path, processed_dir_sintetico):
+    import pandas as pd
+
+    output_dir = tmp_path / "etapa1_ucr"
+    executar_run_etapa1_ucr(processed_dir=processed_dir_sintetico, output_dir=output_dir)
+    antes = pd.read_csv(output_dir / "nab_scores.csv")
+    assert antes["tempo_deteccao_s"].notna().any()
+
+    resumo = executar_run_etapa1_ucr(processed_dir=processed_dir_sintetico, output_dir=output_dir, retomar=True)
+    depois = pd.read_csv(output_dir / "nab_scores.csv")
+    assert resumo["n_series_retomadas"] == 2
+    assert depois["tempo_deteccao_s"].isna().sum() == antes["tempo_deteccao_s"].isna().sum()

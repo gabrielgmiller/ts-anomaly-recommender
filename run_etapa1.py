@@ -254,6 +254,33 @@ def avaliar_serie(
     return linhas, resultado[colunas_saida].copy(), falhas
 
 
+def carregar_tempos(caminho_nab_scores: Path) -> dict:
+    """Tempos de detecção já medidos, por (serie, metodo, forma_limiar), lidos
+    de um `nab_scores.csv` existente. Repontuar (mudar só a pontuação) não
+    re-roda detector e, portanto, não mede tempo: estes valores são da rodada
+    de DETECÇÃO e devem ser preservados. Arquivo ausente -> {}."""
+    caminho_nab_scores = Path(caminho_nab_scores)
+    if not caminho_nab_scores.is_file():
+        return {}
+    d = pd.read_csv(caminho_nab_scores, float_precision="round_trip", usecols=["serie", "metodo", "forma_limiar", "tempo_deteccao_s"])
+    d = d[d["tempo_deteccao_s"].notna()]
+    return {
+        (s, m, f): t
+        for s, m, f, t in d[["serie", "metodo", "forma_limiar", "tempo_deteccao_s"]].itertuples(index=False)
+    }
+
+
+def preencher_tempos(nab_scores: pd.DataFrame, tempos: dict) -> pd.DataFrame:
+    """Preenche `tempo_deteccao_s` vazio com os tempos de `carregar_tempos`."""
+    if not tempos:
+        return nab_scores
+    chaves = zip(nab_scores["serie"], nab_scores["metodo"], nab_scores["forma_limiar"])
+    antigos = pd.Series([tempos.get(c, np.nan) for c in chaves], index=nab_scores.index)
+    nab_scores = nab_scores.copy()
+    nab_scores["tempo_deteccao_s"] = nab_scores["tempo_deteccao_s"].fillna(antigos)
+    return nab_scores
+
+
 def _descricao_pos_processamento(frac_refratario: float | None) -> str:
     if frac_refratario is None:
         return "nenhum (decisão por ponto pontuada diretamente)"

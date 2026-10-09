@@ -213,3 +213,34 @@ def test_repontuar_sem_alarmes_reproduz_run_etapa1(ambiente_etapa1):
     assert np.allclose(
         juntos["score_normalizado_orig"], juntos["score_normalizado_rep"], equal_nan=True
     )
+
+
+def test_repontuar_preserva_tempos_de_deteccao(ambiente_etapa1):
+    from repontuar_etapa1_nab import repontuar_etapa1_nab
+
+    out = ambiente_etapa1["out"]
+    run_etapa1.run_etapa1(
+        nab_source=ambiente_etapa1["nab"], processed_dir=ambiente_etapa1["processed"], output_dir=out
+    )
+    antes = pd.read_csv(out / "nab_scores.csv")
+    assert antes["tempo_deteccao_s"].notna().all()
+
+    resumo = repontuar_etapa1_nab(
+        processed_dir=ambiente_etapa1["processed"],
+        output_dir=out,
+        labels_path=ambiente_etapa1["nab"] / "labels" / "combined_windows.json",
+    )
+    depois = pd.read_csv(out / "nab_scores.csv")
+    chave = ["serie", "metodo", "forma_limiar"]
+    juntos = antes.merge(depois, on=chave, suffixes=("_antes", "_depois"))
+    assert np.allclose(juntos["tempo_deteccao_s_antes"], juntos["tempo_deteccao_s_depois"])
+    sem_erro = depois["erro"].isna()
+    assert depois.loc[sem_erro, "tempo_deteccao_s"].notna().all()
+    assert resumo["n_linhas_sem_tempo"] == int((~sem_erro).sum())
+
+
+def test_preencher_tempos_so_preenche_vazios():
+    d = pd.DataFrame({"serie": ["s", "s"], "metodo": ["m", "m"], "forma_limiar": ["rigido", "fuzzy"],
+                      "tempo_deteccao_s": [np.nan, 0.5]})
+    tempos = {("s", "m", "rigido"): 2.0, ("s", "m", "fuzzy"): 9.0}
+    assert run_etapa1.preencher_tempos(d, tempos)["tempo_deteccao_s"].tolist() == [2.0, 0.5]

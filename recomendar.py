@@ -56,7 +56,7 @@ def main() -> None:
     parser.add_argument("--n", type=int, default=6, help="quantas opcoes mostrar (0 = todas)")
     parser.add_argument("--coluna", default=None)
     parser.add_argument("--base", choices=["informativas", "todas"], default="todas",
-                        help="todas = base usada em producao (melhor resultado na validacao de 30/09/2026)")
+                        help="todas = base usada em producao (melhor resultado na validacao por grupo de 08/10/2026)")
     args = parser.parse_args()
 
     rec = carregar_recomendador(base=args.base)

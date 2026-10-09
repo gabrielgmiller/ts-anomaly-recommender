@@ -38,6 +38,8 @@ from run_etapa1 import (
     _descricao_pos_processamento,
     _linha_nab,
     _vencedores,
+    carregar_tempos,
+    preencher_tempos,
     versoes_bibliotecas,
 )
 from src.alarmes import FRAC_REFRATARIO_PADRAO
@@ -120,11 +122,17 @@ def repontuar_etapa1_nab(
     frac_refratario: float | None = FRAC_REFRATARIO_PADRAO,
     perfil: str = "standard",
     train_fraction: float = 0.15,
+    tempos_de: str | Path | None = None,
 ) -> dict:
+    """`tempos_de`: `nab_scores.csv` de onde copiar `tempo_deteccao_s` (os
+    tempos são da rodada de detecção, que não é refeita aqui). Padrão: o
+    `nab_scores.csv` já existente em `output_dir`, lido antes de ser
+    sobrescrito."""
     processed_dir = _resolver(processed_dir)
     output_dir = _resolver(output_dir)
     labels_path = _resolver(labels_path)
     deteccoes_dir = output_dir / "deteccoes"
+    tempos = carregar_tempos(_resolver(tempos_de) if tempos_de else output_dir / "nab_scores.csv")
 
     manifesto = pd.read_csv(processed_dir / "dataset_manifest.csv")
     todas_linhas: list[dict] = []
@@ -145,7 +153,7 @@ def repontuar_etapa1_nab(
             consistencia[chave] += cons[chave]
         print(f"  {linha_manifesto['slug']:55s} {perf_counter() - t0:5.1f}s")
 
-    nab_scores = pd.DataFrame(todas_linhas, columns=COLUNAS_NAB)
+    nab_scores = preencher_tempos(pd.DataFrame(todas_linhas, columns=COLUNAS_NAB), tempos)
     ordem_forma = {forma: i for i, forma in enumerate(FORMAS_LIMIAR)}
     nab_scores = nab_scores.sort_values(
         "forma_limiar", key=lambda s: s.map(ordem_forma), kind="stable"
@@ -166,6 +174,7 @@ def repontuar_etapa1_nab(
         "pos_processamento": _descricao_pos_processamento(frac_refratario),
         "n_linhas_nab_scores": int(len(nab_scores)),
         "n_linhas_com_erro": int((erros != "").sum()),
+        "n_linhas_sem_tempo": int(nab_scores["tempo_deteccao_s"].isna().sum()),
         "consistencia_rigido": consistencia,
         "tempo_total_s": round(perf_counter() - inicio, 1),
         "versoes": versoes_bibliotecas(),
@@ -188,6 +197,8 @@ def parse_args():
     parser.add_argument("--frac-refratario", type=float, default=FRAC_REFRATARIO_PADRAO)
     parser.add_argument("--perfil", default="standard")
     parser.add_argument("--train-fraction", type=float, default=0.15)
+    parser.add_argument("--tempos-de", default=None,
+                        help="nab_scores.csv de onde copiar tempo_deteccao_s (padrão: o existente na saída)")
     return parser.parse_args()
 
 
@@ -200,4 +211,5 @@ if __name__ == "__main__":
         frac_refratario=args.frac_refratario,
         perfil=args.perfil,
         train_fraction=args.train_fraction,
+        tempos_de=args.tempos_de,
     )

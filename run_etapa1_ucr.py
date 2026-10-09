@@ -49,7 +49,14 @@ from time import perf_counter
 import numpy as np
 import pandas as pd
 
-from run_etapa1 import COLUNAS_NAB, _descricao_pos_processamento, _linha_nab, _vencedores
+from run_etapa1 import (
+    COLUNAS_NAB,
+    _descricao_pos_processamento,
+    _linha_nab,
+    _vencedores,
+    carregar_tempos,
+    preencher_tempos,
+)
 from src.alarmes import FRAC_REFRATARIO_PADRAO
 from src.detection_pipeline import METODOS, executar_deteccoes
 from src.thresholding import limiar_adaptativo, limiar_fuzzy
@@ -294,6 +301,8 @@ def run_etapa1_ucr(
     manifesto = pd.read_csv(processed_dir / "dataset_manifest_ucr.csv")
     if limit is not None:
         manifesto = manifesto.head(limit)
+    # Séries retomadas não re-rodam detector: preserva os tempos já medidos.
+    tempos_anteriores = carregar_tempos(output_dir / "nab_scores.csv")
 
     deteccoes_dir = output_dir / "deteccoes"
     deteccoes_dir.mkdir(parents=True, exist_ok=True)
@@ -359,7 +368,7 @@ def run_etapa1_ucr(
             + (f"  ({n_falhas_metodo} método(s) com falha)" if n_falhas_metodo else "")
         )
 
-    nab_scores = pd.DataFrame(todas_linhas, columns=COLUNAS_NAB)
+    nab_scores = preencher_tempos(pd.DataFrame(todas_linhas, columns=COLUNAS_NAB), tempos_anteriores)
     nab_scores.to_csv(output_dir / "nab_scores.csv", index=False)
     _vencedores(nab_scores).to_csv(output_dir / "vencedores.csv", index=False)
 
