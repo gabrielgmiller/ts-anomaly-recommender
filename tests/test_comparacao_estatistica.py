@@ -149,3 +149,37 @@ def test_main_ponta_a_ponta(tmp_path, monkeypatch):
     assert (saida_dir / "tabelas" / "nemenyi_rigido.csv").exists()
     assert (saida_dir / "tabelas" / "nemenyi_fuzzy.csv").exists()
     assert not (saida_dir / "tabelas" / "nemenyi_adaptativo.csv").exists()
+
+
+def test_agregar_por_grupo_junta_variantes_ucr_pela_media():
+    from comparar_metodos import agregar_por_grupo
+
+    matriz = pd.DataFrame(
+        {"m1": [10.0, 20.0, 5.0], "m2": [0.0, 2.0, 7.0]},
+        index=["001_DISTORTEDx", "101_x", "002_y"],
+    )
+    origem = pd.Series("UCR", index=matriz.index)
+    agregada = agregar_por_grupo(matriz, origem, "base")
+    assert agregada.shape == (2, 2)
+    assert agregada.loc["UCR:x"].tolist() == [15.0, 1.0]
+    assert agregar_por_grupo(matriz, origem, "serie").equals(matriz)
+
+
+def test_origem_das_series_pela_categoria():
+    from comparar_metodos import origem_das_series
+
+    d = pd.DataFrame({"serie": ["a", "b"], "categoria": ["ucr", "realTweets"]})
+    assert origem_das_series(d).to_dict() == {"a": "UCR", "b": "NAB"}
+
+
+def test_comparar_forma_limiar_registra_blocos_por_grupo(tmp_path):
+    matriz = _matriz_significativa(n_series=12)
+    matriz.index = [f"{i:03d}_{'DISTORTED' if i % 2 else ''}base{i // 2}" for i in range(12)]
+    nab_scores = _nab_scores_sintetico(matriz, "rigido")
+    nab_scores["categoria"] = "ucr"
+
+    por_grupo = comparar_forma_limiar(nab_scores, "rigido", tmp_path / "g", "base")
+    por_serie = comparar_forma_limiar(nab_scores, "rigido", tmp_path / "s", "serie")
+    assert (por_grupo["n_series"], por_grupo["n_blocos"]) == (12, 6)
+    assert (por_serie["n_series"], por_serie["n_blocos"]) == (12, 12)
+    assert por_grupo["estatistica_friedman"] < por_serie["estatistica_friedman"]

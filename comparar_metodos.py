@@ -11,7 +11,15 @@ limiarizacao) e, para cada forma de limiarizacao separadamente, roda:
 - rank medio por metodo (base do diagrama de diferenca critica,
   Demsar 2006).
 
-no re-executa nenhum metodo de deteccao nem recalcula score algum; e
+Blocos (desde 08/10/2026, `--agrupamento`, default "base"): series que nao
+sao independentes -- no UCR, as variantes DISTORTED/NOISE/original da mesma
+serie-base; no NAB, series da mesma entidade (src/grupos_series.py) -- viram
+UM bloco, com a media do score_normalizado de cada metodo entre as series
+do grupo. Tratar 250 series do UCR (100 series-base) como 250 blocos
+independentes deixa chi2 e p-valores otimistas. `--agrupamento serie`
+reproduz o comportamento antigo (1 bloco por serie).
+
+Nao re-executa nenhum metodo de deteccao nem recalcula score algum; e
 so uma camada de analise sobre a matriz ja calculada na Etapa 1.
 """
 
@@ -28,6 +36,8 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import scikit_posthocs as sp
 from scipy import stats
+
+from src.grupos_series import grupos
 
 FORMAS_LIMIAR = ["rigido", "adaptativo", "fuzzy"]
 NIVEL_SIGNIFICANCIA = 0.05
@@ -58,6 +68,23 @@ def montar_matriz_serie_metodo(nab_scores: pd.DataFrame, forma_limiar: str) -> p
             f"metodos {faltantes} -- matriz precisa ser completa (serie x metodo)."
         )
     return matriz
+
+
+def agregar_por_grupo(
+    matriz: pd.DataFrame, origem_por_serie: pd.Series, agrupamento: str = "base"
+) -> pd.DataFrame:
+    """Matriz grupo (linha) x metodo (coluna): media do score_normalizado das
+    series de cada grupo. Com agrupamento="serie", devolve a matriz como esta."""
+    if agrupamento == "serie":
+        return matriz
+    rotulos = grupos(matriz.index, origem_por_serie.reindex(matriz.index).tolist(), agrupamento)
+    return matriz.groupby(pd.Index(rotulos, name="grupo")).mean()
+
+
+def origem_das_series(nab_scores: pd.DataFrame) -> pd.Series:
+    """'UCR' se categoria == 'ucr' (run_etapa1_ucr.py), senao 'NAB'."""
+    por_serie = nab_scores.drop_duplicates("serie").set_index("serie")["categoria"]
+    return por_serie.map(lambda c: "UCR" if str(c).lower() == "ucr" else "NAB")
 
 
 def calcular_ranks_medios(matriz: pd.DataFrame) -> pd.Series:
@@ -114,7 +141,7 @@ def plotar_diferenca_critica(
     ax.set_yticklabels(metodos_ordenados)
     ax.invert_yaxis()
     ax.set_xlabel("Rank medio (menor = melhor)")
-    ax.set_title(f"Diagrama de diferenca critica -- Nemenyi (n_series={n_series})")
+    ax.set_title(f"Diagrama de diferenca critica -- Nemenyi (n_blocos={n_series})")
 
     x_max = ranks_medios.max()
     deslocamento = x_max * 0.04
@@ -128,14 +155,18 @@ def plotar_diferenca_critica(
     plt.close(fig)
 
 
-def comparar_forma_limiar(nab_scores: pd.DataFrame, forma_limiar: str, saida_dir: Path) -> dict:
+def comparar_forma_limiar(
+    nab_scores: pd.DataFrame, forma_limiar: str, saida_dir: Path, agrupamento: str = "base"
+) -> dict:
     tabelas_dir = saida_dir / "tabelas"
     figuras_dir = saida_dir / "figuras"
     tabelas_dir.mkdir(parents=True, exist_ok=True)
     figuras_dir.mkdir(parents=True, exist_ok=True)
 
-    matriz = montar_matriz_serie_metodo(nab_scores, forma_limiar)
-    n_series, n_metodos = matriz.shape
+    matriz_series = montar_matriz_serie_metodo(nab_scores, forma_limiar)
+    n_series = len(matriz_series)
+    matriz = agregar_por_grupo(matriz_series, origem_das_series(nab_scores), agrupamento)
+    n_blocos, n_metodos = matriz.shape
 
     estatistica, p_valor = stats.friedmanchisquare(*[matriz[coluna] for coluna in matriz.columns])
 
@@ -147,6 +178,8 @@ def comparar_forma_limiar(nab_scores: pd.DataFrame, forma_limiar: str, saida_dir
     resumo = {
         "forma_limiar": forma_limiar,
         "n_series": n_series,
+        "agrupamento": agrupamento,
+        "n_blocos": n_blocos,
         "n_metodos": n_metodos,
         "estatistica_friedman": float(estatistica),
         "p_valor_friedman": float(p_valor),
@@ -160,7 +193,7 @@ def comparar_forma_limiar(nab_scores: pd.DataFrame, forma_limiar: str, saida_dir
         nemenyi.columns = matriz.columns
         nemenyi.to_csv(tabelas_dir / f"nemenyi_{forma_limiar}.csv")
         plotar_diferenca_critica(
-            ranks_medios, n_series, nemenyi, figuras_dir / f"diagrama_diferenca_critica_{forma_limiar}.png"
+            ranks_medios, n_blocos, nemenyi, figuras_dir / f"diagrama_diferenca_critica_{forma_limiar}.png"
         )
         resumo["nemenyi_executado"] = True
 
@@ -179,6 +212,13 @@ def main() -> None:
         default="results/etapa1/comparacao_estatistica",
         help="Diretorio de saida (default: results/etapa1/comparacao_estatistica)",
     )
+    parser.add_argument(
+        "--agrupamento",
+        choices=["base", "serie"],
+        default="base",
+        help="blocos do Friedman: 'base' = 1 bloco por grupo de series nao independentes "
+        "(src/grupos_series.py); 'serie' = 1 bloco por serie (comportamento antigo)",
+    )
     args = parser.parse_args()
 
     saida_dir = Path(args.saida)
@@ -186,14 +226,19 @@ def main() -> None:
 
     nab_scores = pd.read_csv(args.nab_scores)
 
-    resumos = [comparar_forma_limiar(nab_scores, forma, saida_dir) for forma in FORMAS_LIMIAR]
+    resumos = [
+        comparar_forma_limiar(nab_scores, forma, saida_dir, args.agrupamento) for forma in FORMAS_LIMIAR
+    ]
 
     with open(saida_dir / "friedman_resumo.json", "w", encoding="utf-8") as arquivo:
-        json.dump({"nivel_significancia": NIVEL_SIGNIFICANCIA, "formas": resumos}, arquivo, indent=2, ensure_ascii=False)
+        json.dump(
+            {"nivel_significancia": NIVEL_SIGNIFICANCIA, "agrupamento": args.agrupamento, "formas": resumos},
+            arquivo, indent=2, ensure_ascii=False,
+        )
 
     for resumo in resumos:
         print(
-            f"{resumo['forma_limiar']:>10}: chi2={resumo['estatistica_friedman']:.3f} "
+            f"{resumo['forma_limiar']:>10}: blocos={resumo['n_blocos']} chi2={resumo['estatistica_friedman']:.3f} "
             f"p={resumo['p_valor_friedman']:.3e} "
             f"({'significativo' if resumo['significativo'] else 'nao significativo'})"
         )
