@@ -66,8 +66,11 @@ o diário do outro computador.
   (`src/recomendador.py`, `validar_recomendador.py`, `recomendar.py`) é a
   **abordagem principal**; o classificador (`treinar_meta_aprendiz.py`) é
   contraste (decisão do Gabriel em 08/10/2026).
-- **Próximos passos combinados:** deixar o recomendador funcionando de
-  ponta a ponta, depois a **interface gráfica** (planejar antes) e depois a
-  monografia. Não buscar novas bases nem métodos.
+- **Interface gráfica pronta** (09/10/2026): `python app_recomendador.py`
+  (`src/servico_recomendacao.py` + `interface/`, só biblioteca padrão,
+  offline, marca gm). Ver a seção no README.
+- **Próximo passo combinado:** escrever a monografia. Não buscar novas
+  bases nem métodos; resultados congelados na tag `resultados-v1` (a
+  interface veio depois e não altera nenhum resultado).
 - Repositório git iniciado em 19/09/2026; `Fontes/` (datasets brutos, PDFs)
   não está e não deve entrar aqui — só código e dados já processados.

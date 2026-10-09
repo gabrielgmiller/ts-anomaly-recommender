@@ -1035,6 +1035,46 @@ opção com score > 0). No UCR, 221 de 247 séries não têm método melhor que
 (`contamination=0.01` com uma única anomalia por série). Vizinhos do UCR
 puxam a recomendação para métodos "silenciosos". Ver diário de 30/09/2026.
 
+## Interface gráfica do recomendador (gm)
+
+```bash
+python app_recomendador.py        # abre http://127.0.0.1:8765 no navegador
+python app_recomendador.py --porta 9000 --sem-navegador
+```
+
+Página local, minimalista, com tema claro e escuro automático e a marca gm.
+Só usa a biblioteca padrão do Python (`http.server`) e HTML/CSS/JS próprios
+em `interface/`: nada a instalar além do `requirements.txt`, nada carregado
+da internet (funciona offline na defesa) e escuta só em `127.0.0.1`.
+
+Fluxo:
+1. **Entrada:** arrastar um CSV (o navegador lê o arquivo e escolhe a coluna
+   `value` ou a primeira numérica; havendo várias, aparece um seletor) ou
+   escolher um exemplo da base (NAB, NAB extra e, se `data/processed_ucr/`
+   existir, UCR).
+2. **Recomendação:** perfil da série → as 15 séries mais parecidas da base →
+   os 19 métodos ordenados. Por método: forma de limiarização, % dos
+   vizinhos em que ele ficou a até 5 pontos do melhor ("quase ótimo") e
+   NAB Score mediano nos vizinhos. A lista de vizinhos usados fica num
+   painel recolhível.
+3. **Detecção:** clicar num método roda só aquele método, naquela forma,
+   com as mesmas regras da Etapa 1 e o mesmo pós-processamento em alarmes;
+   o gráfico mostra os alarmes e o segmento de ajuste
+   (`comprimento_ajuste(n, 0.15)`, já que uma série nova não tem corte
+   treino/teste).
+4. **Série que já está na base:** com peso por distância, a própria série
+   (d = 0) dominaria a recomendação. A interface avisa e oferece **excluir
+   a série e as variantes dela** (`src/grupos_series.py`), como na
+   validação.
+
+Link direto, útil para demonstrar:
+`http://127.0.0.1:8765/?exemplo=realTweets__Twitter_volume_KO&excluir=1&metodo=mahalanobis&forma=rigido`.
+
+Código: `src/servico_recomendacao.py` (lógica, testável),
+`app_recomendador.py` (servidor), `interface/` (página);
+testes em `tests/test_servico_recomendacao.py`. Capturas em
+`docs/interface/`.
+
 ## Meta-aprendiz
 
 > **Atualizado em 08/10/2026:** `taxa_anomalia_rotulada` (vazamento) foi

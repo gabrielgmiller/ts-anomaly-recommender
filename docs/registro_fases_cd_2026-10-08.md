@@ -410,3 +410,74 @@ Dois problemas encontrados:
 
 Tag `resultados-v1` no commit final deste passo. Todo número da monografia
 deve apontar para essa versão.
+
+
+---
+
+## 10. Interface gráfica do recomendador (09/10/2026)
+
+Pedido: "minimalista, design semelhante ao Cursor/Apple, coisa clean, com
+minha marca gm". Como o Gabriel disse "pode seguir", adotei as opções que
+eu tinha recomendado: página no navegador, recomendação mais a execução do
+método escolhido.
+
+### Decisões
+
+- **Sem dependências novas.** No ambiente não havia Flask, FastAPI nem
+  Streamlit. O servidor usa só `http.server` (biblioteca padrão) e a
+  página é HTML/CSS/JS próprio, sem CDN, para funcionar offline na defesa
+  e dar controle total do visual. Ele escuta só em `127.0.0.1`.
+- **O CSV é lido no navegador**, que envia os valores como JSON. Isso evita
+  o upload multipart, cujo módulo `cgi` saiu do Python 3.13.
+- **Visual:** tipografia do sistema (SF/Segoe), muito espaço em branco,
+  bordas de 1 px, raio de 14 px, um único azul de destaque e um vermelho só
+  para os alarmes. Tema claro e escuro automático
+  (`prefers-color-scheme`). Monograma **gm** no topo, no favicon
+  (`interface/gm.svg`) e no rodapé.
+- **Série nova:** o segmento de ajuste segue `comprimento_ajuste(n, 0,15)`
+  (protocolo do NAB), porque não há corte de treino conhecido.
+  `contamination = 0,01`, `svm_max_treino = 5000` e `frac_refratario =
+  0,01`, os mesmos valores da Etapa 1.
+- **Série já presente na base** (problema da seção 9.3): se a distância
+  até a série mais próxima é < 10⁻⁶ no espaço do recomendador, a interface
+  avisa e oferece um interruptor para excluir a série e o grupo dela.
+
+### Arquivos
+
+- `src/servico_recomendacao.py`: `ServicoRecomendacao.recomendar`
+  (perfil, 19 métodos, vizinhos, aviso de série já na base) e
+  `.detectar` (um método numa forma, com alarmes); também
+  `validar_valores` (mínimo de 50 pontos, série não constante) e
+  `reduzir_para_grafico` (min/max por bloco, até 4.000 pontos).
+- `app_recomendador.py`: servidor e API (`/api/info`, `/api/exemplo`,
+  `/api/recomendar`, `/api/detectar`), com limite de 64 MB por envio e
+  proteção contra acesso fora de `interface/`.
+- `interface/index.html`, `app.css`, `app.js`, `gm.svg`. O gráfico é
+  desenhado em canvas com min/max por coluna de pixel (aguenta séries de
+  centenas de milhares de pontos). Link direto pela URL:
+  `?exemplo=…&excluir=1&metodo=…&forma=…`.
+- `tests/test_servico_recomendacao.py`: 9 testes (validação de entrada,
+  redução do gráfico, recomendação de série nova, aviso e exclusão de
+  série da base, detecção nas 3 formas, entradas inválidas, servidor
+  ponta a ponta incluindo tentativa de sair da pasta).
+
+### Verificação
+
+- API testada com `curl`: tipos MIME corretos; `/../README.md` e
+  `/..%2fREADME.md` devolvem 404; série com 2 pontos devolve mensagem
+  clara.
+- A extensão do Chrome não estava conectada, então a verificação visual
+  foi feita com capturas do Chrome em modo headless (salvas em
+  `docs/interface/`).
+- A primeira captura mostrou que a linha "coluna" vazia e o aviso de série
+  na base apareciam na tela inicial, porque o `display: flex` do CSS
+  anulava o atributo `hidden`. Corrigi com `[hidden] { display: none
+  !important; }`. Também encurtei o cabeçalho "Quase ótimo nos vizinhos",
+  que quebrava em duas linhas, movendo a explicação para a dica do mouse.
+- Exemplo NAB (`Twitter_volume_KO`, excluindo a própria série): 1º
+  Mahalanobis (rígido), que gera 2 alarmes em 0,5 s. Exemplo UCR
+  (`001_DISTORTED1sddb40`, excluindo as variantes): 1º Autoencoder
+  (rígido). Os scores medianos dos vizinhos são negativos, e a interface
+  mostra isso sem esconder.
+
+`pytest`: 245 testes passando.
