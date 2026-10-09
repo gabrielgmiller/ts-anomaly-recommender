@@ -1,30 +1,37 @@
 {
   "nivel_significancia": 0.05,
+  "agrupamento": "base",
   "formas": [
     {
       "forma_limiar": "rigido",
       "n_series": 24,
+      "agrupamento": "base",
+      "n_blocos": 21,
       "n_metodos": 19,
-      "estatistica_friedman": 73.19900759341404,
-      "p_valor_friedman": 1.2898427746900346e-08,
+      "estatistica_friedman": 67.65794561154807,
+      "p_valor_friedman": 1.1207439339611402e-07,
       "significativo": true,
       "nemenyi_executado": true
     },
     {
       "forma_limiar": "adaptativo",
       "n_series": 24,
+      "agrupamento": "base",
+      "n_blocos": 21,
       "n_metodos": 19,
-      "estatistica_friedman": 171.85452013631863,
-      "p_valor_friedman": 3.905508436366616e-27,
+      "estatistica_friedman": 162.4255942417143,
+      "p_valor_friedman": 2.7900633431827005e-25,
       "significativo": true,
       "nemenyi_executado": true
     },
     {
       "forma_limiar": "fuzzy",
       "n_series": 24,
+      "agrupamento": "base",
+      "n_blocos": 21,
       "n_metodos": 19,
-      "estatistica_friedman": 148.56110988768987,
-      "p_valor_friedman": 1.4143916135688774e-22,
+      "estatistica_friedman": 146.46002511511097,
+      "p_valor_friedman": 3.6145518641672198e-22,
       "significativo": true,
       "nemenyi_executado": true
     }

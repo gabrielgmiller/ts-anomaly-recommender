@@ -322,3 +322,91 @@ python treinar_meta_aprendiz.py --agrupamento serie --saida results/meta_aprendi
 - Os números do resumo do topo do README ("Resumo: onde estamos") e da
   seção "Relação com o TCC" ainda citam o estado antigo em alguns pontos;
   revisar junto com a escrita da monografia.
+
+
+---
+
+## 9. Fechamento técnico (passo 2, 08/10/2026)
+
+Decisões confirmadas pelo Gabriel: o recomendador por similaridade é a
+abordagem principal e o classificador é o contraste; a sequência é
+fechar a parte técnica, deixar o recomendador funcionando, criar a
+interface gráfica e escrever a monografia.
+
+### 9.1 Friedman por grupo (`comparar_metodos.py`)
+
+- Funções novas:
+  - `agregar_por_grupo(matriz, origem, agrupamento)`: média do score de
+    cada método entre as séries do mesmo grupo;
+  - `origem_das_series(nab_scores)`: UCR se `categoria == "ucr"`, NAB nos
+    demais casos.
+- CLI `--agrupamento {base,serie}`, padrão `base`. `friedman_resumo.json`
+  ganhou `agrupamento` e `n_blocos`; o diagrama mostra `n_blocos`.
+- 3 testes novos em `tests/test_comparacao_estatistica.py`.
+- Resultado: NAB-24 → 21 blocos (χ² 67,7 / 162,4 / 146,5); UCR → 100
+  blocos (χ² 617 / 702 / 817, cerca de metade dos valores por série).
+  Continua significativo em tudo, e **a ordem dos líderes não muda**. No
+  UCR rígido, mahalanobis (5,15) e autoencoder (5,16) trocam de posição,
+  praticamente empatados. `RESULTADOS.md` das duas bases e o README foram
+  reescritos com os números por grupo.
+- Não alterado: o Friedman interno de `selecionar_finalistas.py` (NAB-24,
+  só 3 pares agrupáveis) continua por série.
+
+### 9.2 `CLAUDE.md`
+
+A seção de estado foi reescrita. Antes dizia que a Fase C e o
+meta-aprendiz estavam pendentes e que o UCR não fora decidido. Agora
+registra a pontuação por alarmes, a validação por grupo, as Fases C e D
+concluídas, o recomendador como abordagem principal, o roteiro combinado
+e o aviso de que as detecções do NAB-24 não se reproduzem nesta máquina.
+
+### 9.3 Recomendador de ponta a ponta (`recomendar.py`)
+
+Testado numa série do NAB (`realTweets__Twitter_volume_KO`) e numa do UCR
+(`001_DISTORTED1sddb40`): roda com a base de 302 séries, k = 15 e peso
+por distância.
+
+Dois problemas encontrados:
+
+1. **Série que já está na base "recomenda a si mesma".** Com peso por
+   distância (`1/(d + 10⁻⁶)`), a própria série (d = 0) pesa um milhão de
+   vezes mais que as outras, e a lista vira o ranking dela própria (ranks
+   exatamente 1, 2, 3...). As variantes DISTORTED/NOISE também dominam.
+   Para uma série realmente nova isso não acontece. **Fica para o plano da
+   interface:** detectar distância ≈ 0 (série já presente) e oferecer a
+   opção de excluir a série e o grupo dela, como na validação.
+2. **Regressão minha: perda de `tempo_deteccao_s` na repontuação de
+   08/10.** `repontuar_etapa1_nab.py` e a retomada do `run_etapa1_ucr.py`
+   não repassavam o tempo de detecção. O rígido e o adaptativo do NAB-24 e
+   do NAB extra ficaram 100% sem tempo; o UCR já estava 96% sem tempo
+   desde a retomada de setembro e ficou 100%. Os scores não foram
+   afetados; o filtro de custo da seleção de finalistas e a coluna de
+   tempo do recomendador, sim.
+   - **Código:** `run_etapa1.carregar_tempos` e
+     `run_etapa1.preencher_tempos`. O `repontuar_etapa1_nab.py` (opção
+     `--tempos-de`, cujo padrão é o `nab_scores.csv` existente) e a
+     retomada do `run_etapa1_ucr.py` passaram a preservar os tempos já
+     medidos. 3 testes novos.
+   - **Dados:** tempos restaurados a partir do commit `c095ba0` (anterior
+     à repontuação), preenchendo só os vazios. NAB-24: 912 → 0 linhas sem
+     tempo; NAB extra: 1.064 → 0; UCR: 14.250 → 13.623 (os 96% de
+     setembro são irrecuperáveis sem re-rodar detectores).
+   - Verificação: fora a coluna de tempo, os três `nab_scores.csv` são
+     idênticos ao commit, valor a valor. Na primeira tentativa, a releitura
+     com o parser padrão do pandas mudava o último dígito de alguns floats
+     (ex.: `...8957` → `...896`); refiz com
+     `float_precision="round_trip"`. O `nab_scores_validas.csv` passou a
+     ser cópia byte a byte do `nab_scores.csv` (a versão anterior tinha o
+     mesmo arredondamento).
+   - Refeitos: `selecionar_finalistas.py` (resumo idêntico, pool igual; só
+     a tabela do filtro de custo ganhou os tempos) e
+     `construir_base_conhecimento.py` (scores idênticos; tempos sem valor
+     16.226 → 13.623). A validação do recomendador não usa tempo, então os
+     resultados da seção 6 continuam valendo.
+
+`pytest`: 236 testes passando.
+
+### 9.4 Congelamento
+
+Tag `resultados-v1` no commit final deste passo. Todo número da monografia
+deve apontar para essa versão.

@@ -42,19 +42,32 @@ detecção.
 ## Estado atual / decisões em aberto (resumo — o diário completo está no
 outro computador, em `Texto/diario_execucao_tcc2.md`)
 
-- Etapa 1 concluída: 19 métodos × 24 séries do NAB, sem falhas
-  (`results/etapa1/`).
-- **Pendente:** comparação estatística Friedman + post-hoc Nemenyi/
-  Bonferroni-Dunn entre os 19 métodos (protocolo em
-  `capitulos/04-metodologia.tex`, seção 4.7.1) — matriz de ranking já
-  calculada, falta rodar o teste.
-- **Pendente:** treinar e validar o meta-aprendiz (árvore/Random Forest,
-  leave-one-series-out) — ainda não iniciado.
-- **Em aberto, não decidido:** se e como incorporar o UCR Time Series
-  Anomaly Archive (baixado em 18/09/2026, 250 séries, formato diferente
-  do NAB — corte treino/teste embutido no nome do arquivo, sem
-  `combined_windows.json`) — seria validação secundária ou integração
-  completa ao pipeline. Não mexer nisso sem confirmar com o Gabriel qual
-  caminho ele escolheu.
+Atualizado em 08/10/2026. Os registros detalhados deste computador estão
+em `docs/registro_alarmes_2026-10-07.md` e
+`docs/registro_fases_cd_2026-10-08.md`; ainda precisam ser copiados para
+o diário do outro computador.
+
+- **Etapa 1 concluída e repontuada** em NAB-24, NAB extra (28) e UCR (250,
+  integração completa decidida em 20/09). Pontuação atual: decisões por
+  ponto convertidas em **alarmes esparsos** (`src/alarmes.py`,
+  `frac_refratario = 0,01`, decisão fixada); no UCR, janela de 10% de n e
+  probation = `fim_treino`. 241/302 séries informativas.
+- **Detecções do NAB-24 não são reprodutíveis bit a bit nesta máquina**
+  (geradas noutro ambiente). Para mudar só a pontuação, usar
+  `repontuar_etapa1_nab.py` (NAB) ou `run_etapa1_ucr.py`, que retoma do
+  salvo (UCR), sem re-rodar detectores.
+- **Validação por grupo:** séries não independentes (variantes
+  DISTORTED/NOISE/original do UCR; mesma entidade no NAB) são agrupadas
+  por `src/grupos_series.py`. Friedman, recomendador e meta-aprendiz usam
+  grupos `base` por padrão. Não voltar para leave-one-series-out.
+- **Fase C concluída** (Friedman + Nemenyi por grupo, seleção de
+  finalistas).
+- **Fase D concluída.** O recomendador por similaridade
+  (`src/recomendador.py`, `validar_recomendador.py`, `recomendar.py`) é a
+  **abordagem principal**; o classificador (`treinar_meta_aprendiz.py`) é
+  contraste (decisão do Gabriel em 08/10/2026).
+- **Próximos passos combinados:** deixar o recomendador funcionando de
+  ponta a ponta, depois a **interface gráfica** (planejar antes) e depois a
+  monografia. Não buscar novas bases nem métodos.
 - Repositório git iniciado em 19/09/2026; `Fontes/` (datasets brutos, PDFs)
   não está e não deve entrar aqui — só código e dados já processados.

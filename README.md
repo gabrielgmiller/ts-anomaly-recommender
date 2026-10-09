@@ -413,13 +413,21 @@ Saída em `results/etapa1/comparacao_estatistica/`:
 - `figuras/diagrama_diferenca_critica_<forma>.png` — rank médio por método
   com barras ligando os grupos estatisticamente indistinguíveis (p ≥ 0.05).
 
-**Resultado obtido** (08/10/2026, pontuação por alarmes; detalhes em
-`results/etapa1/comparacao_estatistica/RESULTADOS.md`): Friedman
-significativo nas 3 formas (`rigido`: χ²=73.2, p≈1.3e-8; `adaptativo`:
-χ²=171.9, p≈3.9e-27; `fuzzy`: χ²=148.6, p≈1.4e-22). Os 3 melhores por
-rank médio: rígido zscore, grubbs, mahalanobis; adaptativo pca, svm,
-mahalanobis; fuzzy cusum, mahalanobis, autoencoder. Com 24 séries o NAB
-discrimina pouco (no rígido, 15 de 18 métodos são indistinguíveis do 1º).
+**Blocos por grupo** (desde 08/10/2026, `--agrupamento`, padrão `base`):
+séries que não são independentes (no UCR, as variantes
+DISTORTED/NOISE/original da mesma série-base; no NAB, a mesma entidade;
+ver `src/grupos_series.py`) viram um bloco só, com a média dos scores.
+NAB-24 → 21 blocos; UCR → 100 blocos. `--agrupamento serie` reproduz a
+versão antiga.
+
+**Resultado obtido** (08/10/2026, pontuação por alarmes, 21 blocos;
+detalhes em `results/etapa1/comparacao_estatistica/RESULTADOS.md`):
+Friedman significativo nas 3 formas (`rigido`: χ²=67.7, p≈1.1e-7;
+`adaptativo`: χ²=162.4, p≈2.8e-25; `fuzzy`: χ²=146.5, p≈3.6e-22). Os 3
+melhores por rank médio: rígido zscore, grubbs, mahalanobis; adaptativo
+pca, mahalanobis, svm; fuzzy cusum, mahalanobis, autoencoder. Com 21
+blocos o NAB discrimina pouco (no rígido, 15 de 18 métodos são
+indistinguíveis do 1º).
 A leitura antiga ("grubbs/zscore no topo do rígido, iqr no topo do fuzzy")
 era, em boa parte, efeito da pontuação por ponto, que favorecia métodos
 que marcam pouco.
@@ -590,10 +598,10 @@ desde a repontuação de 08/10/2026 — 250/250 séries, 0 falhas): a causa era 
 pontuação igual à região rotulada estrita — o `Sweeper` divide a distância
 pós-janela por `largura - 1`. Com a janela no padrão NAB (10% de n, ver
 abaixo) a largura nunca é 1, e `calcular_nab_score` passou a recusar
-janela de < 2 pontos com mensagem clara. Fase C (08/10/2026, 250 séries,
-pontuação por alarmes): lideram autoencoder, mahalanobis e pca no rígido e
-cusum no adaptativo e no fuzzy, **concordando com o NAB** nos líderes do
-rígido e do fuzzy (ver
+janela de < 2 pontos com mensagem clara. Fase C (08/10/2026, 250 séries
+em 100 blocos por série-base, pontuação por alarmes): lideram
+mahalanobis, autoencoder e pca no rígido e cusum no adaptativo e no
+fuzzy, **concordando com o NAB** nos líderes do rígido e do fuzzy (ver
 `results/etapa1_ucr/comparacao_estatistica/RESULTADOS.md`).
 
 `forca_tendencia`/`forca_sazonalidade` saem sempre `NaN` em
