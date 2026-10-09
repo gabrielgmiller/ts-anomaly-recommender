@@ -9,8 +9,9 @@ from treinar_meta_aprendiz import (
     carregar_meta_features,
     carregar_vencedores,
     montar_dataset,
+    grupos_do_dataset,
     treinar_e_avaliar,
-    validar_loso,
+    validar_por_grupo,
 )
 
 
@@ -82,7 +83,7 @@ def test_montar_dataset_so_inclui_series_com_vencedor(tmp_path):
 
     # "c" nao tem vencedor (ex.: janela degenerada) -- nao deve aparecer no dataset.
     vencedores = pd.DataFrame(
-        {"serie": ["a", "b"], "metodo_vencedor": ["zscore", "iqr"]}
+        {"serie": ["a", "b"], "metodo_vencedor": ["zscore", "iqr"], "score_vencedor": [10.0, 5.0]}
     )
 
     X, y, slugs = montar_dataset(meta_features, vencedores)
@@ -90,9 +91,24 @@ def test_montar_dataset_so_inclui_series_com_vencedor(tmp_path):
     assert len(X) == 2
     assert set(slugs) == {"a", "b"}
     assert list(X.columns) == COLUNAS_FEATURES
+    assert "taxa_anomalia_rotulada" not in X.columns
 
 
-def test_validar_loso_devolve_uma_previsao_por_serie(tmp_path):
+def test_montar_dataset_descarta_series_nao_informativas(tmp_path):
+    nab_path = _escrever_meta_features(tmp_path, "nab.csv", "categoria", ["a", "b"], seed=0)
+    ucr_path = _escrever_meta_features(tmp_path, "ucr.csv", "nome_serie", [], seed=1)
+    meta_features = carregar_meta_features(nab_path, ucr_path)
+    vencedores = pd.DataFrame(
+        {"serie": ["a", "b"], "metodo_vencedor": ["zscore", "iqr"], "score_vencedor": [10.0, -3.0]}
+    )
+
+    _, _, slugs = montar_dataset(meta_features, vencedores)
+    assert list(slugs) == ["a"]
+    _, _, slugs_todas = montar_dataset(meta_features, vencedores, so_informativas=False)
+    assert set(slugs_todas) == {"a", "b"}
+
+
+def test_validar_por_grupo_devolve_uma_previsao_por_serie(tmp_path):
     nab_path = _escrever_meta_features(
         tmp_path, "nab.csv", "categoria", [f"s{i}" for i in range(20)], seed=0
     )
@@ -104,14 +120,31 @@ def test_validar_loso_devolve_uma_previsao_por_serie(tmp_path):
         {
             "serie": [f"s{i}" for i in range(20)],
             "metodo_vencedor": rng.choice(METODOS_SINTETICOS, 20),
+            "score_vencedor": 1.0,
         }
     )
     X, y, slugs = montar_dataset(meta_features, vencedores)
 
-    y_pred = validar_loso(X, y)
+    y_pred, y_maioria = validar_por_grupo(X, y, grupos_do_dataset(X, slugs))
 
-    assert len(y_pred) == len(y)
+    assert len(y_pred) == len(y) == len(y_maioria)
     assert all(p in METODOS_SINTETICOS for p in y_pred)
+
+
+def test_validar_por_grupo_nunca_treina_com_a_gemea():
+    # Duas séries UCR gêmeas com rótulo raro: se a gêmea ficasse no treino,
+    # a classe majoritária do fold não seria sempre "comum".
+    # 3 variantes "raro" (DISTORTED/NOISE/original) e 2 séries "comum".
+    # LOSO: o treino de cada "raro" tem 2 "raro" e 2 "comum".
+    # LOGO: as 3 saem juntas, o treino só tem "comum".
+    X = pd.DataFrame({c: np.zeros(5) for c in COLUNAS_FEATURES})
+    X["origem_ucr"] = 1
+    slugs = pd.Series(["001_DISTORTEDx", "002_NOISEx", "101_x", "003_y", "004_z"])
+    y = pd.Series(["raro", "raro", "raro", "comum", "comum"])
+    g = grupos_do_dataset(X, slugs)
+    assert len(set(g[:3])) == 1
+    _, y_maioria = validar_por_grupo(X, y, g)
+    assert list(y_maioria[:3]) == ["comum"] * 3
 
 
 def test_treinar_e_avaliar_gera_arquivos_de_saida(tmp_path):
@@ -135,4 +168,6 @@ def test_treinar_e_avaliar_gera_arquivos_de_saida(tmp_path):
     assert (saida_dir / "rigido" / "matriz_confusao.csv").exists()
     assert (saida_dir / "rigido" / "importancia_features.csv").exists()
     assert (saida_dir / "rigido" / "resumo.json").exists()
-    assert 0.0 <= resumo["acuracia_loso"] <= 1.0
+    assert 0.0 <= resumo["acuracia"] <= 1.0
+    assert 0.0 <= resumo["acuracia_maioria"] <= 1.0
+    assert (saida_dir / "rigido" / "previsoes.csv").exists()

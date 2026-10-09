@@ -1,11 +1,18 @@
 """Fase D: valida o recomendador por similaridade (src/recomendador.py) por
-leave-one-series-out ANINHADO sobre a base de conhecimento
+leave-one-GROUP-out ANINHADO sobre a base de conhecimento
 (data/base_conhecimento/, gerada por construir_base_conhecimento.py).
 
+Grupos (`src/grupos_series.py`, `--agrupamento`, default "base"): series
+que nao podem ficar separadas entre treino e teste -- no UCR, as variantes
+DISTORTED/NOISE/original da mesma serie-base; no NAB, series da mesma
+entidade (ex.: exchange-2 cpc/cpm). Com `--agrupamento serie` volta a ser o
+leave-one-series-out antigo (usado so como diagnostico: ele infla o
+resultado, porque a "gemea" da serie de teste fica no treino).
+
 Para cada serie t (laco externo):
-  - a base passa a ser as demais series (todas, ou so as informativas --
-    `--base`); a escala robusta do perfil e ajustada so nela;
-  - laco interno (LOSO dentro da base de treino) escolhe os hiperparametros
+  - a base passa a ser as demais series FORA DO GRUPO de t (todas, ou so as
+    informativas -- `--base`); a escala robusta do perfil e ajustada so nela;
+  - laco interno (LOGO dentro da base de treino) escolhe os hiperparametros
     (numero de vizinhos k e peso uniforme/por distancia) pelo menor regret
     medio do top-6 (desempate: top-1);
   - o recomendador e os baselines produzem, cada um, uma lista ordenada dos
@@ -33,6 +40,8 @@ Teste pareado de Wilcoxon (recomendador vs cada baseline) em regret@1, regret@6 
 Uso:
     python validar_recomendador.py --base informativas
     python validar_recomendador.py --base todas
+    python validar_recomendador.py --base todas --agrupamento familia   # sensibilidade
+    python validar_recomendador.py --base todas --agrupamento serie     # LOSO antigo
 """
 
 from __future__ import annotations
@@ -58,6 +67,7 @@ from selecionar_finalistas import (
     fixar_forma_por_metodo,
     selecionar_pool,
 )
+from src.grupos_series import grupos
 from src.recomendador import (
     FORMAS,
     BaseConhecimento,
@@ -176,13 +186,25 @@ def ordem_classificador(X_tr, S_tr, R_tr, x_t, chave_freq, n_met) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------
-# LOSO aninhado
+# Validacao aninhada leave-one-group-out
 # ---------------------------------------------------------------------------
 
 
-def avaliar(base: BaseConhecimento, usar_base: str, rng: np.random.Generator) -> tuple[pd.DataFrame, pd.DataFrame]:
+def grupos_da_base(base: BaseConhecimento, agrupamento: str) -> np.ndarray:
+    return np.array(grupos(base.series, base.origem.tolist(), agrupamento))
+
+
+def vizinhos_fora_do_grupo(ordem: np.ndarray, indices: np.ndarray, g: np.ndarray, grupo: str) -> np.ndarray:
+    """Filtra `ordem` (posicoes em `indices`) tirando as series do `grupo`."""
+    return ordem[g[indices[ordem]] != grupo]
+
+
+def avaliar(
+    base: BaseConhecimento, usar_base: str, rng: np.random.Generator, agrupamento: str = "base"
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     series = base.series
     n, n_met = len(series), len(base.metodos)
+    g = grupos_da_base(base, agrupamento)
     P = base.perfis.to_numpy()
     S = base.scores.to_numpy()
     R = base.ranks.to_numpy()
@@ -193,7 +215,7 @@ def avaliar(base: BaseConhecimento, usar_base: str, rng: np.random.Generator) ->
     linhas, configs = [], []
     t0 = time.time()
     for t in range(n):
-        treino = np.flatnonzero(elegivel_base & (np.arange(n) != t))
+        treino = np.flatnonzero(elegivel_base & (g != g[t]))
         esc = EscalonadorRobusto().ajustar(P[treino])
         Z = esc.transformar(P)
 
@@ -201,15 +223,14 @@ def avaliar(base: BaseConhecimento, usar_base: str, rng: np.random.Generator) ->
         D = cdist(Z[treino], Z[treino])
         soma = {(k, p): np.zeros(2) for k in K_GRADE for p in PESOS}
         for a in range(len(treino)):
-            ordem_viz = np.argsort(D[a], kind="stable")
-            ordem_viz = ordem_viz[ordem_viz != a]
+            ordem_viz = vizinhos_fora_do_grupo(np.argsort(D[a], kind="stable"), treino, g, g[treino[a]])
             for p in PESOS:
                 ords = ordens_knn(D[a, ordem_viz], treino[ordem_viz], R, p, n_met)
                 reg = metricas_ordens(treino[a], ords, S, U, n_met, False)["regret"]
                 for j, k in enumerate(K_GRADE):
                     soma[(k, p)] += [reg[j, K_ALVO - 1], reg[j, 0]]
         (k_esc, p_esc) = min(soma, key=lambda c: (soma[c][0], soma[c][1], c[0]))
-        configs.append({"serie": series[t], "k": k_esc, "peso": p_esc})
+        configs.append({"serie": series[t], "grupo": g[t], "n_treino": len(treino), "k": k_esc, "peso": p_esc})
 
         # --- recomendador na serie t ---
         d_t = cdist(Z[t : t + 1], Z[treino])[0]
@@ -250,10 +271,11 @@ def _linha(serie, origem, informativa, nome, m, c) -> dict:
     return lin
 
 
-def config_final(base: BaseConhecimento, usar_base: str) -> dict:
-    """(k, peso) escolhidos por LOSO sobre a base inteira -- o que o
+def config_final(base: BaseConhecimento, usar_base: str, agrupamento: str = "base") -> dict:
+    """(k, peso) escolhidos por LOGO sobre a base inteira -- o que o
     recomendador usa em producao (recomendar.py / interface)."""
     n, n_met = len(base), len(base.metodos)
+    g = grupos_da_base(base, agrupamento)
     S, R = base.scores.to_numpy(), base.ranks.to_numpy()
     U = np.clip(S, PISO, TETO)
     elegivel = np.flatnonzero(S.max(axis=1) > 0) if usar_base == "informativas" else np.arange(n)
@@ -261,15 +283,15 @@ def config_final(base: BaseConhecimento, usar_base: str) -> dict:
     D = cdist(Z, Z)
     soma = {(k, p): np.zeros(2) for k in K_GRADE for p in PESOS}
     for a in range(len(elegivel)):
-        ov = np.argsort(D[a], kind="stable")
-        ov = ov[ov != a]
+        ov = vizinhos_fora_do_grupo(np.argsort(D[a], kind="stable"), elegivel, g, g[elegivel[a]])
         for p in PESOS:
             reg = metricas_ordens(elegivel[a], ordens_knn(D[a, ov], elegivel[ov], R, p, n_met), S, U, n_met,
                                   False)["regret"]
             for j, k in enumerate(K_GRADE):
                 soma[(k, p)] += [reg[j, K_ALVO - 1], reg[j, 0]]
     k, p = min(soma, key=lambda c: (soma[c][0], soma[c][1], c[0]))
-    return {"base": usar_base, "k_vizinhos": int(k), "peso": p, "n_series_base": int(len(elegivel)),
+    return {"base": usar_base, "agrupamento": agrupamento, "n_grupos_base": int(len(set(g[elegivel]))),
+            "k_vizinhos": int(k), "peso": p, "n_series_base": int(len(elegivel)),
             "regret_medio_top6_loso": float(soma[(k, p)][0] / len(elegivel)),
             "regret_medio_top1_loso": float(soma[(k, p)][1] / len(elegivel))}
 
@@ -352,7 +374,7 @@ def plotar_curvas(por_serie: pd.DataFrame, caminho: Path, titulo_base: str) -> N
             for s_ in ("top", "right"):
                 ax.spines[s_].set_visible(False)
     eixos[1, 0].legend(frameon=False, fontsize=8, loc="lower right")
-    fig.suptitle(f"Recomendador por similaridade vs. baselines (LOSO aninhado; base = {titulo_base})", fontsize=11)
+    fig.suptitle(f"Recomendador por similaridade vs. baselines (validacao aninhada; {titulo_base})", fontsize=11)
     fig.tight_layout()
     fig.savefig(caminho, dpi=200)
     plt.close(fig)
@@ -363,33 +385,38 @@ def main() -> None:
     parser.add_argument("--base-conhecimento", default="data/base_conhecimento")
     parser.add_argument("--base", choices=["informativas", "todas"], default="informativas",
                         help="series usadas como vizinhas/treino (a avaliacao e sempre sobre todas)")
+    parser.add_argument("--agrupamento", choices=["base", "familia", "serie"], default="base",
+                        help="grupos retirados juntos do treino (src/grupos_series.py); 'serie' = LOSO antigo")
     parser.add_argument("--saida", default="results/recomendador")
     parser.add_argument("--semente", type=int, default=0)
     parser.add_argument("--so-resumo", action="store_true",
                         help="recalcula resumo/testes/figura a partir do por_serie.csv ja salvo (sem rodar o LOSO)")
     args = parser.parse_args()
 
-    saida = Path(args.saida) / f"base_{args.base}"
+    nome = f"base_{args.base}" if args.agrupamento == "base" else f"base_{args.base}_grupo_{args.agrupamento}"
+    saida = Path(args.saida) / nome
+    titulo = f"base = {args.base}, grupos = {args.agrupamento}"
     (saida / "figuras").mkdir(parents=True, exist_ok=True)
     if args.so_resumo:
         por_serie = pd.read_csv(saida / "por_serie.csv")
         resumir(por_serie).to_csv(saida / "resumo.csv", index=False)
         testes_pareados(por_serie).to_csv(saida / "testes_wilcoxon.csv", index=False)
-        plotar_curvas(por_serie, saida / "figuras" / "curvas_regret_acerto.png", args.base)
+        plotar_curvas(por_serie, saida / "figuras" / "curvas_regret_acerto.png", titulo)
         print(f"resumo, testes e figura recalculados em {saida}")
         return
     base = carregar_base(args.base_conhecimento)
     print(f"base: {len(base)} series ({len(base.informativas)} informativas); usando '{args.base}' como vizinhas")
 
-    por_serie, configs = avaliar(base, args.base, np.random.default_rng(args.semente))
+    print(f"agrupamento '{args.agrupamento}': {len(set(grupos_da_base(base, args.agrupamento)))} grupos")
+    por_serie, configs = avaliar(base, args.base, np.random.default_rng(args.semente), args.agrupamento)
     por_serie.to_csv(saida / "por_serie.csv", index=False)
     configs.to_csv(saida / "config_por_fold.csv", index=False)
     resumo = resumir(por_serie)
     resumo.to_csv(saida / "resumo.csv", index=False)
     testes = testes_pareados(por_serie)
     testes.to_csv(saida / "testes_wilcoxon.csv", index=False)
-    plotar_curvas(por_serie, saida / "figuras" / "curvas_regret_acerto.png", args.base)
-    final = config_final(base, args.base)
+    plotar_curvas(por_serie, saida / "figuras" / "curvas_regret_acerto.png", titulo)
+    final = config_final(base, args.base, args.agrupamento)
     final["frequencia_config_nos_folds"] = configs.groupby(["k", "peso"]).size().sort_values(ascending=False) \
         .rename("n").reset_index().to_dict(orient="records")
     with open(saida / "config_final.json", "w", encoding="utf-8") as f:
