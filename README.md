@@ -1067,7 +1067,13 @@ Fluxo:
    a série e as variantes dela** (`src/grupos_series.py`), como na
    validação.
 
-Link direto, útil para demonstrar:
+Visual: animações curtas e discretas (linha que se desenha, alarmes que
+surgem em sequência, lista em cascata, destaque que desliza), desligadas
+quando o sistema pede "reduzir movimento"; layout próprio para celular.
+**Modo apresentação** (botão "Apresentar" ou tecla P; Esc sai): gráfico e
+lista maiores; as setas ↑/↓ trocam de método e rodam na hora.
+
+Link direto, útil para demonstrar (acrescente `&apresentar=1` para abrir no modo apresentação):
 `http://127.0.0.1:8765/?exemplo=realTweets__Twitter_volume_KO&excluir=1&metodo=mahalanobis&forma=rigido`.
 
 Código: `src/servico_recomendacao.py` (lógica, testável),

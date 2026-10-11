@@ -2,68 +2,81 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0a0a0b" media="(prefers-color-scheme: dark)">
   <title>gm · Recomendador</title>
   <link rel="icon" href="gm.svg" type="image/svg+xml">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <header class="topo">
+  <header class="topo" id="topo">
     <div class="marca">
       <span class="logo" aria-hidden="true">gm</span>
       <span class="produto">Recomendador</span>
     </div>
-    <span class="base-info" id="base-info"></span>
+    <div class="topo-acoes">
+      <span class="base-info" id="base-info"></span>
+      <button class="botao-topo" id="apresentar" type="button" aria-pressed="false" title="Modo apresentação (P)">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>
+        <span>Apresentar</span>
+      </button>
+    </div>
   </header>
 
   <main>
-    <section class="abertura">
+    <section class="abertura surgir" style="--atraso: 0ms">
+      <svg class="assinatura" viewBox="0 10 600 80" preserveAspectRatio="none" aria-hidden="true">
+        <path class="assinatura-linha" pathLength="1"
+              d="M0 78 L30 74 L60 80 L90 71 L120 77 L150 73 L180 79 L210 70 L240 76 L270 72
+                 L300 78 L330 69 L360 75 L380 74 L392 22 L404 82 L420 73 L450 77 L480 70
+                 L510 76 L540 72 L570 78 L600 73"/>
+        <circle class="assinatura-ponto" cx="392" cy="22" r="4"/>
+      </svg>
       <h1>Qual detector usar nesta série?</h1>
-      <p class="sub">Envie uma série temporal. O recomendador compara o perfil dela com
-        as séries da base e ordena os 19 métodos de detecção de anomalias, sem precisar de rótulos.</p>
+      <p class="sub">Envie uma série temporal. O recomendador compara o perfil dela com as séries
+        da base e ordena os 19 métodos de detecção de anomalias, sem precisar de rótulos.</p>
     </section>
 
-    <section class="cartao" id="entrada">
+    <section class="cartao surgir" id="entrada" style="--atraso: 90ms">
       <label class="soltar" id="soltar">
         <input type="file" id="arquivo" accept=".csv,.txt,text/csv" hidden>
-        <span class="soltar-titulo">Arraste um CSV ou clique para escolher</span>
-        <span class="soltar-dica">Uma coluna numérica com os valores, em ordem. Até 64 MB.</span>
+        <svg class="soltar-icone" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 14.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.5"/>
+        </svg>
+        <span class="soltar-titulo">Arraste um CSV ou toque para escolher</span>
+        <span class="soltar-dica">Uma coluna numérica com os valores, em ordem · até 64 MB</span>
       </label>
-      <div class="linha-exemplo">
-        <span class="rotulo">ou um exemplo</span>
-        <select id="exemplos" aria-label="Série de exemplo"><option value="">Escolha uma série…</option></select>
+      <div class="campo">
+        <label class="rotulo" for="exemplos">ou um exemplo</label>
+        <select id="exemplos"><option value="">Escolha uma série…</option></select>
       </div>
-      <div class="linha-coluna" id="linha-coluna" hidden>
-        <span class="rotulo">coluna</span>
-        <select id="coluna" aria-label="Coluna de valores"></select>
+      <div class="campo" id="linha-coluna" hidden>
+        <label class="rotulo" for="coluna">coluna</label>
+        <select id="coluna"></select>
       </div>
     </section>
-
-    <p class="erro" id="erro" role="alert" hidden></p>
 
     <section class="cartao" id="painel-serie" hidden>
       <div class="cabecalho-painel">
-        <div>
+        <div class="titulo-painel">
           <h2 id="nome-serie">Série</h2>
           <p class="meta" id="meta-serie"></p>
         </div>
         <div class="legenda" id="legenda" hidden>
-          <span><i class="ponto-ajuste"></i>ajuste</span>
-          <span><i class="ponto-alarme"></i>alarme</span>
+          <span><i class="marca-ajuste"></i>ajuste</span>
+          <span><i class="marca-alarme"></i>alarme</span>
         </div>
       </div>
-      <div class="grafico-caixa">
-        <canvas id="grafico" height="240"></canvas>
-        <div class="dica-grafico" id="dica-grafico" hidden></div>
+      <div class="grafico-caixa" id="grafico-caixa">
+        <canvas id="grafico"></canvas>
+        <div class="etiqueta" id="etiqueta" hidden></div>
       </div>
       <p class="meta deteccao" id="meta-deteccao"></p>
     </section>
 
     <div class="aviso" id="aviso-base" hidden>
-      <div>
-        <strong>Esta série já faz parte da base.</strong>
-        <span id="aviso-texto"></span>
-      </div>
+      <p class="aviso-texto"><strong>Esta série já faz parte da base.</strong> <span id="aviso-texto"></span></p>
       <label class="chave">
         <input type="checkbox" id="excluir">
         <span class="trilho"><span class="botao"></span></span>
@@ -73,14 +86,25 @@
 
     <section class="cartao" id="painel-recomendacoes" hidden>
       <div class="cabecalho-painel">
-        <div>
+        <div class="titulo-painel">
           <h2>Métodos recomendados</h2>
           <p class="meta" id="meta-recomendacoes"></p>
         </div>
         <button class="botao-texto" id="mostrar-todos" type="button">Mostrar os 19</button>
       </div>
-      <ol class="lista" id="lista"></ol>
-      <p class="nota">Clique num método para rodá-lo nesta série e ver os alarmes.</p>
+      <div class="cab-lista" aria-hidden="true">
+        <span>#</span><span>Método</span>
+        <span title="Fração ponderada dos vizinhos em que o método ficou a até 5 pontos do melhor">Quase ótimo</span>
+        <span title="NAB Score normalizado mediano nos vizinhos (0 = não detectar nada, 100 = perfeito)">Score</span>
+      </div>
+      <div class="lista-caixa">
+        <div class="realce" id="realce" aria-hidden="true"></div>
+        <ol class="lista" id="lista"></ol>
+      </div>
+      <p class="nota">
+        <span class="so-toque">Toque</span><span class="so-mouse">Clique</span> num método para rodá-lo nesta série.
+        <span class="so-mouse">Use <kbd>↑</kbd> <kbd>↓</kbd> para trocar.</span>
+      </p>
     </section>
 
     <details class="cartao vizinhos" id="painel-vizinhos" hidden>
@@ -90,9 +114,11 @@
   </main>
 
   <footer class="rodape">
-    <span><span class="logo pequeno" aria-hidden="true">gm</span> Gabriel Miller · TCC, Engenharia de Computação, UFOP</span>
+    <span class="assinatura-rodape"><span class="logo pequeno" aria-hidden="true">gm</span>Gabriel Miller · TCC, Engenharia de Computação, UFOP</span>
     <span id="rodape-config"></span>
   </footer>
+
+  <div class="avisos-flutuantes" id="toasts" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>

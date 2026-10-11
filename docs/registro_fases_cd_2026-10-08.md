@@ -481,3 +481,83 @@ método escolhido.
   mostra isso sem esconder.
 
 `pytest`: 245 testes passando.
+
+
+## 11. Refinamento visual da interface (11/10/2026)
+
+Pedido: "deixar mais bonito, umas animações… nada chamativo, tudo mais
+clean", bem organizado no computador e no celular. Foram aplicados os 5
+itens planejados. Princípios seguidos: animações de 150 a 420 ms com a
+curva `cubic-bezier(0.2, 0.8, 0.2, 1)`, sempre com uma função (mostrar de
+onde algo veio ou o que mudou), sem bibliotecas (continua offline). Com
+"reduzir movimento" ativado no sistema, tudo aparece sem animação.
+
+### O que mudou (`interface/index.html`, `app.css`, `app.js`, reescritos)
+
+1. **Gráfico.**
+   - A linha se desenha da esquerda para a direita em 750 ms.
+   - O segmento de ajuste aparece com fade.
+   - Os alarmes surgem um a um (até 40 ms entre eles), com um leve excesso
+     de escala e um pulso que se expande e some.
+   - Ao trocar de método, os alarmes antigos somem em 200 ms antes dos
+     novos aparecerem.
+   - Uma mira (linha vertical, ponto e etiqueta de índice e valor)
+     acompanha o mouse ou o dedo.
+   - Desempenho: o traçado min/max por pixel é calculado uma vez por série
+     ou tamanho e reaproveitado em cada quadro; o laço de animação para
+     sozinho quando nada se move.
+2. **Lista.**
+   - Os itens entram em cascata (32 ms entre eles).
+   - As barras crescem do zero até o valor, e os percentuais e scores
+     contam junto.
+   - O destaque azul desliza até o método ativo.
+   - Enquanto calcula, aparecem linhas de esqueleto.
+3. **Entrada e transições.**
+   - O título, o texto e o cartão sobem com fade, em sequência.
+   - Os painéis surgem com a mesma animação ao aparecer.
+   - A área de soltar ganha um ícone de envio, que sobe ao passar o mouse
+     e flutua ao arrastar um arquivo.
+   - Os erros viram avisos flutuantes que somem em 6 s.
+4. **Identidade e detalhes.**
+   - Uma pequena série desenhada uma única vez (não em loop) acima do
+     título, com o "alarme" vermelho no pico.
+   - O cabeçalho ganha sombra só ao rolar a página.
+   - Botões e linhas encolhem levemente ao clicar.
+   - A troca de tema tem transição de cor.
+5. **Modo apresentação.**
+   - Botão "Apresentar" no topo, ou a tecla P; Esc sai.
+   - Esconde a abertura, a entrada e o rodapé, e aumenta o gráfico
+     (380 px) e a lista.
+   - As setas ↑/↓ trocam de método e o rodam na hora; as setas também
+     funcionam fora do modo apresentação.
+   - Link direto com `&apresentar=1`.
+
+**Celular (até 640 px):**
+- os campos ficam empilhados;
+- cada método ocupa duas linhas (nome e score em cima, barra e
+  percentual embaixo);
+- o gráfico tem 200 px de altura;
+- os alvos de toque têm pelo menos 44 px;
+- respeita as margens seguras do iPhone;
+- "Clique" vira "Toque", e a dica de teclado some em telas de toque;
+- o botão "Apresentar" é escondido.
+
+### Verificação
+
+- `node --check interface/app.js`: sintaxe ok. `pytest`: 245 testes
+  passando (a lógica em Python não mudou).
+- Capturas com o Chrome sem janela, em duas armadilhas encontradas:
+  1. A captura animada pegava o meio da animação (alarmes ainda
+     invisíveis). Com `--force-prefers-reduced-motion` (estado final), os
+     alarmes aparecem corretamente.
+  2. O Chrome sem janela não aceita viewport menor que 490 px, então a
+     primeira captura "de celular" (390 px) parecia cortada. A 390 px
+     reais (dentro de um iframe) a página cabe perfeitamente; o fluxo
+     completo de celular foi verificado a 490 px, que já usa o layout de
+     celular.
+- Defeito real encontrado e corrigido: a série decorativa da abertura
+  cruzava o título como um sublinhado torto. Ela foi movida para uma
+  faixa de 26 px acima do título.
+- Não verificado: a sensação das animações em movimento (as capturas são
+  estáticas) e o uso em um celular de verdade. Isso precisa de teste
+  manual do Gabriel.
