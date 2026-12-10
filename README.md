@@ -1051,7 +1051,13 @@ Fluxo:
 1. **Entrada:** arrastar um CSV (o navegador lê o arquivo e escolhe a coluna
    `value` ou a primeira numérica; havendo várias, aparece um seletor) ou
    escolher um exemplo da base (NAB, NAB extra e, se `data/processed_ucr/`
-   existir, UCR).
+   existir, UCR). Valores não numéricos são descartados; a série é
+   **recusada se tiver menos de 50 pontos** (`MIN_PONTOS` em
+   `src/servico_recomendacao.py`) ou se for constante. 50 é só o piso
+   técnico (com 15% de ajuste sobram 7 pontos para calibrar; medidas como
+   `acf10` ficam instáveis). Na prática, abaixo de ~1.000 pontos a série já
+   fica longe da base (a menor série da base tem 1.126 pontos; `log10_n`
+   faz parte do perfil) e tende a cair no ranking global.
 2. **Recomendação:** perfil da série → as 15 séries mais parecidas da base →
    os 19 métodos ordenados. Por método: forma de limiarização, % dos
    vizinhos em que ele ficou a até 5 pontos do melhor ("quase ótimo") e
@@ -1066,6 +1072,48 @@ Fluxo:
    (d = 0) dominaria a recomendação. A interface avisa e oferece **excluir
    a série e as variantes dela** (`src/grupos_series.py`), como na
    validação.
+5. **Recurso ao ranking global** (adicionado em 09/12/2026): se a distância
+   da série ao vizinho mais próximo (perfil padronizado, a mesma do kNN)
+   passar de **τ**, a lista mostrada é o **ranking global** (rank médio de
+   todas as séries da base, peso igual, sem o grupo excluído) em vez da
+   recomendação por vizinhos. A interface mostra o selo laranja "ranking
+   global em uso", a distância e τ, e oferece a chave "ver recomendação por
+   vizinhos mesmo assim" (só inspeção; o padrão é a regra). É a regra da
+   monografia (seção "Recurso ao ranking global"), avaliada por fold em
+   `analises_extras.py fallback`.
+6. **Mapa de distâncias** (botão "mapa" no canto da caixa de métodos):
+   grafo radial centrado na série. Raio = distância real a cada série da
+   base (escala log; exata), ângulo = direção da diferença projetada nas 2
+   componentes principais da base (aproximado, só agrupa parecidas), anel
+   de τ, arestas da série aos k vizinhos e de cada vizinho ao vizinho mais
+   parecido. Os dados vêm em `mapa` na resposta de `/api/recomendar`.
+
+### Como τ é definido
+
+τ é **fixo** para todas as execuções da interface: lido de
+`results/recomendador/base_todas/recurso_global.json`, que é gerado uma vez
+por `python calibrar_recurso_global.py`. O script aplica sobre a base
+inteira (302 séries, grupos `base`) a mesma regra do laço interno de
+`analises_extras.py`: para cada série, distância ao vizinho mais próximo
+fora do próprio grupo; para cada q em {nunca, 0,50, 0,75, 0,90, 0,95},
+τ = quantil q dessas distâncias; escolhe-se o q de menor regret@1 médio
+(desempate regret@6), com k = 15 e peso por distância de
+`config_final.json` e o ranking global de cada série calculado sem o seu
+grupo. É o análogo, para τ, do que `config_final` faz para (k, peso).
+Resultado (09/12/2026): **q = 0,50, τ = 0,3725** (regret@1 36,95 contra
+38,46 sem recurso; 50% das séries da base cairiam no ranking global).
+Conferência: com q = nunca, o regret@1 (38,458) bate com
+`regret_medio_top1_loso` de `config_final.json`. Na validação da
+monografia τ não é fixo: é escolhido dentro de cada fold (q = 0,50 em
+214 de 302 folds no nível `base`). Só muda se a base mudar e o script for
+rodado de novo; sem o JSON, a interface nunca recorre.
+
+Consequência prática: τ é pequeno porque a base é dominada por famílias do
+UCR com séries quase iguais entre si (mediana da distância no UCR 0,23;
+no NAB 6,7). **Todas as 52 séries do NAB** ficam acima de τ quando o grupo
+delas sai da base, e séries de fora (ex.: Nile, DAX) também. Grande parte
+da distância nas séries com tendência vem de `r2_tendencia_linear`, cuja
+escala robusta (IQR) é minúscula porque quase toda a base tem R² ≈ 0.
 
 Visual: animações curtas e discretas (linha que se desenha, alarmes que
 surgem em sequência, lista em cascata, destaque que desliza), desligadas
@@ -1073,13 +1121,24 @@ quando o sistema pede "reduzir movimento"; layout próprio para celular.
 **Modo apresentação** (botão "Apresentar" ou tecla P; Esc sai): gráfico e
 lista maiores; as setas ↑/↓ trocam de método e rodam na hora.
 
-Link direto, útil para demonstrar (acrescente `&apresentar=1` para abrir no modo apresentação):
+Link direto, útil para demonstrar (acrescente `&apresentar=1` para abrir no modo apresentação e `&mapa=1` para abrir o mapa):
 `http://127.0.0.1:8765/?exemplo=realTweets__Twitter_volume_KO&excluir=1&metodo=mahalanobis&forma=rigido`.
 
 Código: `src/servico_recomendacao.py` (lógica, testável),
-`app_recomendador.py` (servidor), `interface/` (página);
-testes em `tests/test_servico_recomendacao.py`. Capturas em
-`docs/interface/`.
+`app_recomendador.py` (servidor), `interface/` (página),
+`calibrar_recurso_global.py` (τ); testes em
+`tests/test_servico_recomendacao.py`. Capturas em `docs/interface/`
+(anteriores ao recurso e ao mapa).
+
+**Lançador no Windows:** `lancador/AbrirTCC.cs` e `lancador/PararTCC.cs`,
+compilados por `lancador\compilar.bat` (csc do .NET Framework, já vem no
+Windows) em `AbrirTCC.exe`/`PararTCC.exe` na pasta `TCC/`, três níveis
+acima. `AbrirTCC.exe` sobe `app_recomendador.py --sem-navegador` com o
+Python do `.venv` sem janela (se a porta 8765 ainda não estiver aberta),
+espera até 60 s e abre o navegador; `PararTCC.exe` encerra o servidor. O
+caminho do projeto está fixo no `.cs`: se a pasta mudar, editar e
+recompilar. Usa `python.exe` oculto, não `pythonw.exe`: sem stderr o
+`http.server` falha ao registrar as requisições.
 
 ## Meta-aprendiz
 

@@ -9,6 +9,10 @@ a interface oferece sobre UMA série nova:
    Se a série já estiver na base (distância ≈ 0 até alguma série), avisa e
    permite excluir a série e o grupo dela (`src/grupos_series.py`), como na
    validação; senão o recomendador "recomenda a si mesmo".
+   Com `recurso_global` (`results/recomendador/base_todas/recurso_global.json`,
+   gerado por `calibrar_recurso_global.py`), a série cuja distância ao
+   vizinho mais próximo excede tau recebe o ranking global da base em vez da
+   recomendação por vizinhos, e a resposta informa isso.
 2. `detectar`: roda UM método numa forma de limiarização, com as mesmas
    regras de parâmetro da Etapa 1 (`src/detection_pipeline._especificacoes`)
    e o mesmo pós-processamento em alarmes (`src/alarmes.py`). Uma série nova
@@ -27,10 +31,10 @@ import pandas as pd
 
 from src.alarmes import FRAC_REFRATARIO_PADRAO, pontos_para_alarmes
 from src.detection_pipeline import METODOS, _especificacoes
-from src.feature_extraction import extrair_perfil
+from src.feature_extraction import COLUNAS_PERFIL, extrair_perfil
 from src.grupos_series import grupo_da_serie
 from src.particao_ajuste import comprimento_ajuste
-from src.recomendador import FORMAS
+from src.recomendador import FORMAS, RecomendadorSimilaridade
 from src.thresholding import limiar_adaptativo, limiar_fuzzy
 
 NOMES_METODOS = {
@@ -96,12 +100,19 @@ def reduzir_para_grafico(valores: np.ndarray, maximo: int = MAX_PONTOS_GRAFICO) 
 
 
 class ServicoRecomendacao:
-    def __init__(self, recomendador):
+    def __init__(self, recomendador, recurso_global: dict | None = None):
         """`recomendador`: `RecomendadorSimilaridade` já ajustado (ver
-        `recomendar.carregar_recomendador`)."""
+        `recomendar.carregar_recomendador`). `recurso_global`: dict com `tau`
+        (e `q`), ou None para nunca recorrer ao ranking global."""
         self.rec = recomendador
         base = recomendador.base
         self._origem = base.origem if base.origem is not None else pd.Series("NAB", index=base.series)
+        self.recurso = recurso_global if recurso_global and recurso_global.get("tau") is not None else None
+        # ranking global = rank médio de todas as séries da base, com peso igual
+        self._global = RecomendadorSimilaridade(len(base), "uniforme").ajustar(base)
+        # 2 componentes principais do perfil padronizado: só dão a DIREÇÃO no mapa
+        z = recomendador._z
+        self._pca = np.linalg.svd(z - z.mean(axis=0), full_matrices=False)[2][:2].T
 
     # -- informações gerais ---------------------------------------------------
 
@@ -112,6 +123,7 @@ class ServicoRecomendacao:
             "por_origem": {str(k): int(v) for k, v in origem.items()},
             "k_vizinhos": int(self.rec.k_vizinhos),
             "peso": self.rec.peso,
+            "recurso_global": self.recurso,
         }
 
     def _grupo(self, serie: str) -> str:
@@ -119,7 +131,10 @@ class ServicoRecomendacao:
 
     # -- recomendação ---------------------------------------------------------
 
-    def recomendar(self, valores, excluir_mesma_serie: bool = False) -> dict:
+    def recomendar(self, valores, excluir_mesma_serie: bool = False, forcar_vizinhos: bool = False) -> dict:
+        """`forcar_vizinhos`: mostra a recomendação por vizinhos mesmo quando a
+        regra de recurso mandaria usar o ranking global (só para inspeção na
+        interface; a resposta continua informando que a série está longe)."""
         v = validar_valores(valores)
         inicio = perf_counter()
         perfil = extrair_perfil(v)
@@ -133,8 +148,12 @@ class ServicoRecomendacao:
             ja_na_base = {"serie": serie, "grupo": grupo, "series_do_grupo": mesmo_grupo}
 
         excluir = ja_na_base["series_do_grupo"] if (ja_na_base and excluir_mesma_serie) else []
-        tabela = self.rec.recomendar(perfil, None, excluir=excluir)
         nomes, dist = self.rec.vizinhos(perfil, excluir)
+        distancia = float(dist[0]) if len(dist) else float("inf")
+        longe = self.recurso is not None and distancia > self.recurso["tau"]
+        usou_global = longe and not forcar_vizinhos
+        fonte = self._global if usou_global else self.rec
+        tabela = fonte.recomendar(perfil, None, excluir=excluir)
 
         recomendacoes = [
             {
@@ -160,9 +179,47 @@ class ServicoRecomendacao:
                 {"serie": s, "origem": str(self._origem.get(s, "")), "distancia": float(d)}
                 for s, d in zip(nomes, dist)
             ],
+            "mapa": self._mapa(perfil, excluir, set(nomes)),
             "ja_na_base": ja_na_base,
             "excluiu_mesma_serie": bool(excluir),
+            "recurso_global": {
+                "usou": bool(usou_global),
+                "longe_da_base": bool(longe),
+                "distancia_vizinho_mais_proximo": distancia,
+                "tau": None if self.recurso is None else float(self.recurso["tau"]),
+                "q": None if self.recurso is None else self.recurso.get("q"),
+            },
             "tempo_s": round(perf_counter() - inicio, 3),
+        }
+
+    def _mapa(self, perfil: dict, excluir, vizinhos: set) -> dict:
+        """Mapa radial da série nova em relação à base (aba "mapa" da
+        interface). Distância = a mesma do recomendador (euclidiana no perfil
+        padronizado), exata; ângulo = direção da diferença projetada nas 2
+        componentes principais da base, só para agrupar séries parecidas.
+        Arestas: cada vizinho ligado ao vizinho mais próximo dele entre os k."""
+        z = self.rec.escalonador.transformar(np.array([[perfil[c] for c in COLUNAS_PERFIL]], dtype=float))[0]
+        manter = np.flatnonzero(~np.isin(self.rec.base.series, list(excluir)))
+        zb = self.rec._z[manter]
+        dist = np.sqrt(((zb - z) ** 2).sum(axis=1))
+        proj = (zb - z) @ self._pca
+        angulo = np.arctan2(proj[:, 1], proj[:, 0])
+        nomes = [self.rec.base.series[i] for i in manter]
+        idx_viz = [j for j, s in enumerate(nomes) if s in vizinhos]
+        arestas = []
+        if len(idx_viz) > 1:
+            zv = zb[idx_viz]
+            dv = np.sqrt(((zv[:, None, :] - zv[None, :, :]) ** 2).sum(axis=-1))
+            np.fill_diagonal(dv, np.inf)
+            pares = {tuple(sorted((nomes[idx_viz[a]], nomes[idx_viz[b]]))) for a, b in enumerate(dv.argmin(axis=1))}
+            arestas = [list(p) for p in sorted(pares)]
+        return {
+            "pontos": [
+                {"serie": s, "origem": str(self._origem.get(s, "")), "distancia": float(d),
+                 "angulo": float(a), "vizinho": s in vizinhos}
+                for s, d, a in zip(nomes, dist, angulo)
+            ],
+            "arestas": arestas,
         }
 
     # -- detecção -------------------------------------------------------------

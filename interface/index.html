@@ -3,121 +3,161 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0a0a0b" media="(prefers-color-scheme: dark)">
-  <title>gm · Recomendador</title>
+  <meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+  <title>gm. · recomendador de detectores</title>
   <link rel="icon" href="gm.svg" type="image/svg+xml">
+  <link rel="preload" href="fontes/space-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="app.css">
 </head>
-<body>
-  <header class="topo" id="topo">
+<body class="inicial">
+  <header class="topo vidro" id="topo">
     <div class="marca">
-      <span class="logo" aria-hidden="true">gm</span>
-      <span class="produto">Recomendador</span>
+      <span class="wordmark" aria-label="gm.">gm<span class="ponto">.</span></span>
+      <span class="produto">recomendador de detectores</span>
     </div>
     <div class="topo-acoes">
       <span class="base-info" id="base-info"></span>
-      <button class="botao-topo" id="apresentar" type="button" aria-pressed="false" title="Modo apresentação (P)">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>
-        <span>Apresentar</span>
-      </button>
+      <button class="botao botao-claro" id="apresentar" type="button" aria-pressed="false" title="Modo apresentação (P)">apresentar</button>
     </div>
   </header>
 
+  <input type="file" id="arquivo" accept=".csv,.txt,text/csv" hidden>
+
   <main>
-    <section class="abertura surgir" style="--atraso: 0ms">
-      <svg class="assinatura" viewBox="0 10 600 80" preserveAspectRatio="none" aria-hidden="true">
-        <path class="assinatura-linha" pathLength="1"
-              d="M0 78 L30 74 L60 80 L90 71 L120 77 L150 73 L180 79 L210 70 L240 76 L270 72
-                 L300 78 L330 69 L360 75 L380 74 L392 22 L404 82 L420 73 L450 77 L480 70
-                 L510 76 L540 72 L570 78 L600 73"/>
-        <circle class="assinatura-ponto" cx="392" cy="22" r="4"/>
-      </svg>
-      <h1>Qual detector usar nesta série?</h1>
-      <p class="sub">Envie uma série temporal. O recomendador compara o perfil dela com as séries
-        da base e ordena os 19 métodos de detecção de anomalias, sem precisar de rótulos.</p>
-    </section>
-
-    <section class="cartao surgir" id="entrada" style="--atraso: 90ms">
-      <label class="soltar" id="soltar">
-        <input type="file" id="arquivo" accept=".csv,.txt,text/csv" hidden>
-        <svg class="soltar-icone" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 14.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.5"/>
-        </svg>
-        <span class="soltar-titulo">Arraste um CSV ou toque para escolher</span>
-        <span class="soltar-dica">Uma coluna numérica com os valores, em ordem · até 64 MB</span>
-      </label>
-      <div class="campo">
-        <label class="rotulo" for="exemplos">ou um exemplo</label>
-        <select id="exemplos"><option value="">Escolha uma série…</option></select>
+    <section class="abertura" id="entrada">
+      <div class="abertura-texto">
+        <h1>escolha do detector por série</h1>
+        <p class="sub">série → perfil de 16 medidas → <span id="k-texto">15</span> séries mais parecidas da base → 19 métodos ordenados. Sem rótulos.</p>
       </div>
-      <div class="campo" id="linha-coluna" hidden>
-        <label class="rotulo" for="coluna">coluna</label>
-        <select id="coluna"></select>
+      <div class="controles">
+        <label class="campo" for="exemplos">
+          <span class="rotulo">exemplo da base</span>
+          <select id="exemplos"><option value="">escolha uma série…</option></select>
+        </label>
+        <label class="campo" id="linha-coluna" for="coluna" hidden>
+          <span class="rotulo">coluna</span>
+          <select id="coluna"></select>
+        </label>
+        <label class="botao botao-escuro" id="enviar" for="arquivo">enviar CSV</label>
       </div>
     </section>
 
-    <section class="cartao" id="painel-serie" hidden>
-      <div class="cabecalho-painel">
-        <div class="titulo-painel">
-          <h2 id="nome-serie">Série</h2>
-          <p class="meta" id="meta-serie"></p>
+    <section class="inicio" id="vazio">
+      <div class="inicio-cartao vidro">
+        <h1>escolha do detector por série</h1>
+        <p class="inicio-texto">Envie uma série temporal e o recomendador compara o perfil dela com <span id="n-base">as séries</span> da base para ordenar os 19 métodos de detecção. Sem rótulos.</p>
+        <p class="inicio-fluxo mono">série → perfil de 16 medidas → séries parecidas → ranking</p>
+
+        <label class="botao botao-escuro botao-principal" for="arquivo">enviar CSV</label>
+        <p class="inicio-dica">uma coluna numérica, de 50 pontos a 64 MB, ou solte o arquivo na página</p>
+
+        <div class="separador"><span>ou</span></div>
+
+        <label class="campo inicio-exemplo" for="exemplos-inicio">
+          <span class="rotulo">exemplo da base</span>
+          <select id="exemplos-inicio"><option value="">escolha uma série…</option></select>
+        </label>
+      </div>
+    </section>
+
+    <div class="grade" id="grade" hidden>
+      <section class="painel vidro" id="painel-serie">
+        <div class="cabecalho-painel">
+          <div class="titulo-painel">
+            <h2 id="nome-serie">série</h2>
+            <p class="meta mono" id="meta-serie"></p>
+          </div>
+          <p class="resumo-deteccao" id="resumo-deteccao"></p>
         </div>
-        <div class="legenda" id="legenda" hidden>
-          <span><i class="marca-ajuste"></i>ajuste</span>
-          <span><i class="marca-alarme"></i>alarme</span>
-        </div>
-      </div>
-      <div class="grafico-caixa" id="grafico-caixa">
-        <canvas id="grafico"></canvas>
-        <div class="etiqueta" id="etiqueta" hidden></div>
-      </div>
-      <p class="meta deteccao" id="meta-deteccao"></p>
-    </section>
 
-    <div class="aviso" id="aviso-base" hidden>
-      <p class="aviso-texto"><strong>Esta série já faz parte da base.</strong> <span id="aviso-texto"></span></p>
-      <label class="chave">
-        <input type="checkbox" id="excluir">
-        <span class="trilho"><span class="botao"></span></span>
-        <span>Excluir a série e as variantes</span>
-      </label>
+        <div class="grafico">
+          <div class="eixo-y mono" aria-hidden="true"><span id="y-max"></span><span id="y-min"></span></div>
+          <div class="grafico-caixa" id="grafico-caixa">
+            <canvas id="grafico" role="img" aria-label="Gráfico da série"></canvas>
+            <div class="etiqueta mono" id="etiqueta" hidden></div>
+          </div>
+          <div></div>
+          <div class="eixo-x mono" aria-hidden="true"><span>0</span><span id="x-ajuste"></span><span id="x-fim"></span></div>
+        </div>
+
+        <p class="meta deteccao" id="meta-deteccao"></p>
+
+        <div class="aviso" id="aviso-base" hidden>
+          <p class="aviso-texto"><strong>Esta série já está na base.</strong> <span id="aviso-texto"></span></p>
+          <label class="chave">
+            <input type="checkbox" id="excluir">
+            <span class="trilho"><span class="bolinha"></span></span>
+            <span>excluir série e variantes</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="painel vidro painel-lista" id="painel-recomendacoes">
+        <div class="titulo-lista">
+          <div class="linha-titulo">
+            <h2>métodos recomendados</h2>
+            <span class="modo-ranking" id="modo-ranking" hidden></span>
+            <button class="botao botao-claro botao-mapa" id="abrir-mapa" type="button" title="Ver onde a série fica em relação à base">mapa</button>
+          </div>
+          <p class="meta" id="meta-recomendacoes"></p>
+          <label class="chave chave-recurso" id="linha-forcar" hidden>
+            <input type="checkbox" id="forcar-vizinhos">
+            <span class="trilho"><span class="bolinha"></span></span>
+            <span>ver recomendação por vizinhos mesmo assim</span>
+          </label>
+        </div>
+        <div class="cab-lista mono" aria-hidden="true">
+          <span>#</span><span>método</span>
+          <span title="Posição média do método nas séries vizinhas, ponderada pela proximidade (menor é melhor)">rank<br>esperado</span>
+          <span title="Fração ponderada dos vizinhos em que o método ficou a até 5 pontos do melhor" id="cab-quase-otimo">vizinhos<br>quase ótimo</span>
+          <span title="NAB Score normalizado mediano nos vizinhos (0 = não detectar nada, 100 = perfeito)">score</span>
+        </div>
+        <div class="lista-caixa">
+          <div class="realce" id="realce" aria-hidden="true"></div>
+          <ol class="lista" id="lista"></ol>
+        </div>
+        <div class="pe-lista">
+          <span class="nota"><span class="so-toque">toque</span><span class="so-mouse">clique</span> para rodar<span class="so-mouse"> · <kbd>↑</kbd> <kbd>↓</kbd> para trocar</span></span>
+          <button class="botao-texto" id="mostrar-todos" type="button">ver os 19</button>
+        </div>
+      </section>
     </div>
 
-    <section class="cartao" id="painel-recomendacoes" hidden>
-      <div class="cabecalho-painel">
-        <div class="titulo-painel">
-          <h2>Métodos recomendados</h2>
-          <p class="meta" id="meta-recomendacoes"></p>
-        </div>
-        <button class="botao-texto" id="mostrar-todos" type="button">Mostrar os 19</button>
-      </div>
-      <div class="cab-lista" aria-hidden="true">
-        <span>#</span><span>Método</span>
-        <span title="Fração ponderada dos vizinhos em que o método ficou a até 5 pontos do melhor">Quase ótimo</span>
-        <span title="NAB Score normalizado mediano nos vizinhos (0 = não detectar nada, 100 = perfeito)">Score</span>
-      </div>
-      <div class="lista-caixa">
-        <div class="realce" id="realce" aria-hidden="true"></div>
-        <ol class="lista" id="lista"></ol>
-      </div>
-      <p class="nota">
-        <span class="so-toque">Toque</span><span class="so-mouse">Clique</span> num método para rodá-lo nesta série.
-        <span class="so-mouse">Use <kbd>↑</kbd> <kbd>↓</kbd> para trocar.</span>
-      </p>
-    </section>
-
-    <details class="cartao vizinhos" id="painel-vizinhos" hidden>
-      <summary>Séries parecidas usadas na recomendação</summary>
+    <details class="painel vidro vizinhos" id="painel-vizinhos" hidden>
+      <summary>séries parecidas usadas na recomendação <span class="mono contagem" id="n-vizinhos"></span></summary>
       <ul id="lista-vizinhos"></ul>
     </details>
   </main>
 
   <footer class="rodape">
-    <span class="assinatura-rodape"><span class="logo pequeno" aria-hidden="true">gm</span>Gabriel Miller · TCC, Engenharia de Computação, UFOP</span>
-    <span id="rodape-config"></span>
+    <span>Gabriel Miller · TCC, Engenharia de Computação, UFOP</span>
+    <span class="mono" id="rodape-config"></span>
   </footer>
 
+  <dialog class="janela-mapa" id="janela-mapa" aria-labelledby="titulo-mapa">
+    <div class="cabecalho-mapa">
+      <div>
+        <h2 id="titulo-mapa">onde a série fica na base</h2>
+        <p class="meta" id="meta-mapa"></p>
+      </div>
+      <button class="botao botao-claro" id="fechar-mapa" type="button">fechar</button>
+    </div>
+    <div class="mapa-caixa">
+      <svg id="mapa" viewBox="-1.18 -1.18 2.36 2.36" role="img" aria-label="Mapa de distâncias da série até as séries da base"></svg>
+      <div class="etiqueta mono" id="etiqueta-mapa" hidden></div>
+    </div>
+    <div class="legenda-mapa">
+      <span><i class="l-centro"></i>esta série</span>
+      <span><i class="l-vizinho"></i>vizinhos usados (k)</span>
+      <span><i class="l-ucr"></i>UCR</span>
+      <span><i class="l-nab"></i>NAB</span>
+      <span><i class="l-tau"></i>limiar τ</span>
+    </div>
+    <p class="nota-mapa">A distância até o centro é a mesma que o recomendador usa (perfil de 16 medidas padronizado), em escala logarítmica. A direção é só aproximada: séries em direções parecidas tendem a ser parecidas entre si. Linhas finas ligam cada vizinho ao vizinho mais parecido com ele. Pontos na borda tracejada estão fora da escala.</p>
+  </dialog>
+
+  <div class="soltar-pagina" id="soltar-pagina" aria-hidden="true"><span>solte o CSV para carregar</span></div>
   <div class="avisos-flutuantes" id="toasts" aria-live="polite"></div>
 
   <script src="app.js"></script>

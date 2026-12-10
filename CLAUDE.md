@@ -69,6 +69,13 @@ o diário do outro computador.
 - **Interface gráfica pronta** (09/10/2026): `python app_recomendador.py`
   (`src/servico_recomendacao.py` + `interface/`, só biblioteca padrão,
   offline, marca gm). Ver a seção no README.
+- **Interface, 09/12/2026:** recurso ao ranking global (τ fixo, de
+  `calibrar_recurso_global.py` → `results/recomendador/base_todas/recurso_global.json`,
+  q = 0,50, τ = 0,3725), chave "ver por vizinhos mesmo assim", mapa radial
+  de distâncias, tela inicial nova e lançador `lancador/` (exe na pasta
+  `TCC/`). Detalhes na seção da interface do README. Nada disso altera
+  resultados da monografia, mas a seção "Interface de demonstração" e a
+  figura dela ainda não citam o recurso nem o mapa.
 - **Próximo passo combinado:** escrever a monografia. Não buscar novas
   bases nem métodos; resultados congelados na tag `resultados-v1` (a
   interface veio depois e não altera nenhum resultado).

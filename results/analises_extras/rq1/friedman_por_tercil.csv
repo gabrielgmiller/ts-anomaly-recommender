@@ -1,0 +1,16 @@
+medida,faixa,n_grupos,limites,chi2,p,top3
+acf1,baixo,45,-0.142..0.926,323.810075001476,5.969814348285278e-58,pca 4.89; mahalanobis 5.20; autoencoder 5.22
+acf1,medio,44,0.929..0.991,181.09466768158316,5.820407678029054e-29,mahalanobis 6.70; autoencoder 6.81; pca 7.20
+acf1,alto,44,0.991..1,288.53120919300096,1.0929950428246937e-50,mahalanobis 5.99; autoencoder 6.42; cusum 6.57
+entropia_espectral,baixo,44,0.213..0.344,207.75477572665372,2.8035388163474515e-34,regressao 6.68; autoencoder 7.13; cusum 7.24
+entropia_espectral,medio,44,0.35..0.656,232.27473848743537,3.214708789406399e-39,mahalanobis 5.13; autoencoder 6.33; grubbs 6.74
+entropia_espectral,alto,45,0.662..0.986,334.7611044417767,3.256896238831715e-60,pca 4.94; autoencoder 4.99; mahalanobis 5.05
+r2_tendencia_linear,baixo,44,1.03e-07..0.000121,257.37418277644804,2.57220435567584e-44,autoencoder 5.22; pca 6.54; mahalanobis 6.65
+r2_tendencia_linear,medio,44,0.000127..0.00329,267.3082694699675,2.419216391448512e-46,autoencoder 6.06; mahalanobis 6.16; cusum 6.55
+r2_tendencia_linear,alto,45,0.00338..0.517,214.06258220294026,1.5165549422921945e-35,mahalanobis 5.09; zscore 5.64; grubbs 6.33
+frac_atipicos_robustos,baixo,45,0..0.0171,191.60502157708873,4.747042364085222e-31,zscore 6.87; cusum 7.38; autoencoder 7.47
+frac_atipicos_robustos,medio,43,0.0174..0.0819,297.3212433100038,1.7116296291398814e-52,mahalanobis 4.79; autoencoder 4.95; grubbs 6.23
+frac_atipicos_robustos,alto,45,0.083..0.475,282.90474694726885,1.5576434636629847e-49,mahalanobis 4.89; autoencoder 5.95; pca 6.10
+log10_n,baixo,45,3.05..3.88,199.79204400353566,1.1026141249735723e-32,autoencoder 6.57; mahalanobis 6.95; pca 6.96
+log10_n,medio,44,3.88..4.48,243.4529326574946,1.7445635797443507e-41,mahalanobis 5.91; autoencoder 6.10; pca 6.39
+log10_n,alto,44,4.48..5.95,295.4494456362651,4.1502821077650095e-52,mahalanobis 4.99; autoencoder 5.74; grubbs 6.08

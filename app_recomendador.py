@@ -12,7 +12,7 @@ Uso:
 API (JSON):
     GET  /api/info                 base de conhecimento + exemplos disponíveis
     GET  /api/exemplo?nome=<slug>  valores de uma série de exemplo
-    POST /api/recomendar           {"valores": [...], "excluir_mesma_serie": bool}
+    POST /api/recomendar           {"valores": [...], "excluir_mesma_serie": bool, "forcar_vizinhos": bool}
     POST /api/detectar             {"valores": [...], "metodo": str, "forma": str}
 """
 
@@ -58,7 +58,9 @@ def listar_exemplos() -> dict[str, dict]:
 
 class Aplicacao:
     def __init__(self):
-        self.servico = ServicoRecomendacao(carregar_recomendador())
+        arquivo_recurso = RAIZ / "results/recomendador/base_todas/recurso_global.json"
+        recurso = json.loads(arquivo_recurso.read_text(encoding="utf-8")) if arquivo_recurso.exists() else None
+        self.servico = ServicoRecomendacao(carregar_recomendador(), recurso)
         self.exemplos = listar_exemplos()
 
     def info(self) -> dict:
@@ -128,7 +130,8 @@ def criar_handler(app: Aplicacao):
                 corpo = json.loads(self.rfile.read(tamanho) or b"{}")
                 if self.path == "/api/recomendar":
                     self._json(200, app.servico.recomendar(
-                        corpo.get("valores", []), bool(corpo.get("excluir_mesma_serie", False))))
+                        corpo.get("valores", []), bool(corpo.get("excluir_mesma_serie", False)),
+                        bool(corpo.get("forcar_vizinhos", False))))
                 elif self.path == "/api/detectar":
                     self._json(200, app.servico.detectar(
                         corpo.get("valores", []), corpo.get("metodo", ""), corpo.get("forma", "")))

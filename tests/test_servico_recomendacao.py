@@ -73,6 +73,34 @@ def test_recomendar_serie_nova_lista_os_metodos(servico):
     assert len(r["vizinhos"]) == 3
 
 
+def test_recurso_global_so_quando_a_serie_esta_longe_da_base(servico):
+    perto = ServicoRecomendacao(servico.rec, {"q": 0.5, "tau": 1e9})
+    longe = ServicoRecomendacao(servico.rec, {"q": 0.5, "tau": 0.0})
+    v = _serie(7)
+    r_perto, r_longe = perto.recomendar(v), longe.recomendar(v)
+    assert r_perto["recurso_global"]["usou"] is False
+    assert r_longe["recurso_global"]["usou"] is True
+    assert r_perto["recomendacoes"] == servico.recomendar(v)["recomendacoes"]
+    # ranking global = ordem pelo rank médio (peso igual) de todas as séries da base
+    medio = servico.rec.base.ranks.mean(axis=0).groupby(level="metodo").min().sort_values(kind="stable")
+    assert [x["metodo"] for x in r_longe["recomendacoes"]] == list(medio.index)
+    assert servico.recomendar(v)["recurso_global"]["usou"] is False  # sem recurso configurado
+    forcado = longe.recomendar(v, forcar_vizinhos=True)
+    assert forcado["recurso_global"] == {**r_longe["recurso_global"], "usou": False}
+    assert forcado["recomendacoes"] == servico.recomendar(v)["recomendacoes"]
+
+
+def test_mapa_usa_as_mesmas_distancias_do_recomendador(servico):
+    r = servico.recomendar(_serie(7))
+    pontos = {p["serie"]: p for p in r["mapa"]["pontos"]}
+    assert len(pontos) == len(servico.rec.base)
+    for v in r["vizinhos"]:
+        assert pontos[v["serie"]]["vizinho"]
+        assert pontos[v["serie"]]["distancia"] == pytest.approx(v["distancia"])
+    assert sum(p["vizinho"] for p in pontos.values()) == len(r["vizinhos"])
+    assert all(a in pontos and b in pontos for a, b in r["mapa"]["arestas"])
+
+
 def test_recomendar_serie_da_base_avisa_e_exclui_o_grupo(servico, series):
     v = series["100_baseA"]
     r = servico.recomendar(v)
