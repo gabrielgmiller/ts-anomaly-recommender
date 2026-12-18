@@ -151,7 +151,7 @@ Three ways to read a recommendation:
 - **NAB on its own.** On the 52 NAB series, the global ranking does better at regret@1 (31.8 against 37.4).
 - **New kinds of signal.** When a whole family of signals leaves the base, not just one series and its variants, the advantage disappears: regret@1 rises to 55.9, worse than the global ranking. The recommender works when *something similar* is already in the knowledge base, which is exactly what the global-ranking fallback is for.
 
-**Known issue.** Three detectors (Z-Score, Grubbs, CUSUM) estimate their mean and standard deviation on the whole series instead of on the fitting window only, which may favour them. A corrected run is planned; these numbers are those of tag [`resultados-v1`](../../tree/resultados-v1).
+**Known limitation.** Three detectors (Z-Score, Grubbs, CUSUM) estimate their mean and standard deviation on the whole series instead of on the fitting window only, which may favour them. This is declared in the thesis and kept as is: the numbers here are those of the defended version, tag [`resultados-v1`](../../tree/resultados-v1).
 
 ## reproduce
 
