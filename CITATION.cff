@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the thesis below."
+title: "ts-anomaly-recommender"
+type: software
+authors:
+  - family-names: "Godoi"
+    given-names: "Gabriel Abreu Miller"
+repository-code: "https://github.com/gabrielgmiller/ts-anomaly-recommender"
+license: MIT
+keywords: [anomaly detection, time series, meta-learning, algorithm selection, NAB]
+preferred-citation:
+  type: thesis
+  thesis-type: "Undergraduate thesis"
+  title: "Seleção automática de métodos de detecção de anomalias em séries temporais por meta-aprendizado baseado em características estatísticas"
+  authors:
+    - family-names: "Godoi"
+      given-names: "Gabriel Abreu Miller"
+  institution:
+    name: "Universidade Federal de Ouro Preto"
+  year: 2026
